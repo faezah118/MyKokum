@@ -26,6 +26,9 @@ export interface MuridUnit {
   jantina?: 'Lelaki' | 'Perempuan';
   jawatan?: string; // Pengerusi, Naib Pengerusi, Setiausaha, Bendahari, AJK, Ahli Aktif
   tarikhDidaftar?: string;
+  kelabPersatuan?: string;
+  unitBeruniform?: string;
+  sukanPermainan?: string;
 }
 
 export interface UnitKokurikulum {
@@ -49,10 +52,12 @@ export interface GuruKokurikulumItem {
   unitId: string;
   namaUnit: string;
   kategoriUnit: KategoriUnit;
-  peranan: 'Ketua Penyelaras / Penasihat' | 'Guru Penasihat';
+  peranan: 'Ketua Penyelaras / Penasihat' | 'Penolong Penyelaras / Penasihat' | 'Guru Penasihat';
   isKetua: boolean;
   rekodDirekodCount: number;
   jawatan?: string;
+  sesi?: string;
+  jawatanLain?: string;
   noTelefon?: string;
   emel?: string;
   sumber?: 'supabase' | 'import';
@@ -97,4 +102,4 @@ export interface RekodKokurikulum {
   dikemaskiniPada: string;
 }
 
-export type ActiveTab = 'tambah' | 'laporan' | 'senarai' | 'guru' | 'analisis' | 'takwim' | 'carian';
+export type ActiveTab = 'tambah' | 'laporan' | 'senarai' | 'guru' | 'analisis' | 'takwim' | 'carian' | 'login';

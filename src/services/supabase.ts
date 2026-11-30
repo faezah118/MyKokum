@@ -193,6 +193,90 @@ export const deleteStudentFromSupabase = async (studentId: string): Promise<bool
   }
 };
 
+// ============================================================
+// PADAM KELAS YANG TIDAK MEMPUNYAI MURID DALAM DATABASE SUPABASE
+// ============================================================
+export const deleteClassesWithoutStudentsFromSupabase = async (): Promise<{
+  success: boolean;
+  deletedClasses: string[];
+  message: string;
+}> => {
+  try {
+    // 1. Dapatkan semua kelas sah yang mempunyai murid daripada jadual 'students' di Supabase
+    const { data: students, error: sErr } = await supabase
+      .from('students')
+      .select('tingkatan_kelas, nama_murid');
+
+    if (sErr) {
+      console.warn('Perhatian semakan students di Supabase:', sErr.message);
+    }
+
+    const activeClasses = new Set<string>();
+    if (students && Array.isArray(students)) {
+      students.forEach((s) => {
+        const name = (s.nama_murid || '').trim();
+        const k = (s.tingkatan_kelas || '').trim();
+        if (name && k) {
+          activeClasses.add(k);
+        }
+      });
+    }
+
+    const deleted: string[] = [];
+
+    // 2. Padam sebarang kelas kosong dari jadual 'classes' jika wujud dalam skema Supabase
+    try {
+      const { data: cData, error: cErr } = await supabase.from('classes').select('*');
+      if (!cErr && Array.isArray(cData)) {
+        for (const row of cData) {
+          const className = (row.name || row.nama || row.id || '').trim();
+          if (className && !activeClasses.has(className)) {
+            const { error: delErr } = await supabase.from('classes').delete().eq('id', row.id);
+            if (!delErr) deleted.push(className);
+          }
+        }
+      }
+    } catch {
+      // Abaikan jika jadual 'classes' belum wujud
+    }
+
+    // 3. Padam sebarang kelas kosong dari jadual 'kelas' jika wujud dalam skema Supabase
+    try {
+      const { data: kData, error: kErr } = await supabase.from('kelas').select('*');
+      if (!kErr && Array.isArray(kData)) {
+        for (const row of kData) {
+          const className = (row.nama || row.name || row.id || '').trim();
+          if (className && !activeClasses.has(className)) {
+            const { error: delErr } = await supabase.from('kelas').delete().eq('id', row.id);
+            if (!delErr) deleted.push(className);
+          }
+        }
+      }
+    } catch {
+      // Abaikan jika jadual 'kelas' belum wujud
+    }
+
+    // 4. Padam rekod dummy atau murid tanpa nama yang menghasilkan kelas kosong/hantu
+    try {
+      await supabase.from('students').delete().or('nama_murid.is.null,nama_murid.eq.""');
+    } catch {
+      // Abaikan jika tiada error
+    }
+
+    return {
+      success: true,
+      deletedClasses: deleted,
+      message: deleted.length > 0
+        ? `Berjaya memadam ${deleted.length} kelas tanpa murid daripada pangkalan data Supabase: ${deleted.join(', ')}.`
+        : 'Semua kelas dalam pangkalan data Supabase kini sah dan mempunyai murid.'
+    };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('Ralat memadam kelas tanpa murid dari Supabase:', msg);
+    return { success: false, deletedClasses: [], message: msg };
+  }
+};
+
 // ==========================================
 // PENGURUSAN UNIT KOKURIKULUM (SUPABASE)
 // ==========================================
@@ -205,24 +289,159 @@ export const fetchUnitsFromSupabase = async (): Promise<UnitKokurikulum[] | null
     }
     if (!data || data.length === 0) return [];
 
-    return data.map((item) => ({
-      id: item.id,
-      nama: item.nama,
-      kategori: item.kategori,
-      guruPenyelaras: item.guru_penyelaras || item.guruPenyelaras || 'Penyelaras Unit',
-      bilanganAhli: item.bilangan_ahli ?? item.bilanganAhli ?? 0,
-      hariPerjumpaan: item.hari_perjumpaan || item.hariPerjumpaan || 'Rabu',
-      masaPerjumpaan: item.masa_perjumpaan || item.masaPerjumpaan || '2.00 - 4.00 Petang',
-      tempatBiasa: item.tempat_biasa || item.tempatBiasa || 'Kawasan Sekolah',
-      kodUnit: item.kod_unit || item.kodUnit || item.id,
-      warnaTema: item.warna_tema || item.warnaTema || 'blue',
-      sasaranPerjumpaan: item.sasaran_perjumpaan ?? item.sasaranPerjumpaan ?? 12,
-    }));
+    const mappedUnits: UnitKokurikulum[] = data.map((item) => {
+      let nama = item.nama;
+      let kodUnit = item.kod_unit || item.kodUnit || item.id;
+      let warnaTema = item.warna_tema || item.warnaTema || 'blue';
+      let id = item.id;
+
+      if (kodUnit === 'KP-ALAM-12' || item.nama === 'Pencinta Alam') {
+        nama = 'Alam Sekitar';
+        kodUnit = 'KP-ALAM-12';
+        warnaTema = 'emerald';
+      }
+      if (kodUnit === 'KP-KEB-10' || kodUnit === 'KP-ST-10' || item.nama === 'Kebudayaan') {
+        nama = 'Seni Tari';
+        kodUnit = 'KP-ST-10';
+        warnaTema = 'rose';
+      }
+      if (id === 'sp-petanque-perdana-t6' || kodUnit === 'SP-PET-T6-10' || item.nama === 'Petanque Perdana & T6') {
+        id = 'sp-petanque-perdana';
+        nama = 'Petanque Perdana';
+        kodUnit = 'SP-PET-10';
+        warnaTema = 'indigo';
+      }
+
+      return {
+        id,
+        nama,
+        kategori: item.kategori,
+        guruPenyelaras: item.guru_penyelaras || item.guruPenyelaras || 'Penyelaras Unit',
+        bilanganAhli: item.bilangan_ahli ?? item.bilanganAhli ?? 0,
+        hariPerjumpaan: item.hari_perjumpaan || item.hariPerjumpaan || 'Rabu',
+        masaPerjumpaan: item.masa_perjumpaan || item.masaPerjumpaan || '2.00 - 4.00 Petang',
+        tempatBiasa: item.tempat_biasa || item.tempatBiasa || 'Kawasan Sekolah',
+        kodUnit,
+        warnaTema,
+        sasaranPerjumpaan: item.sasaran_perjumpaan ?? item.sasaranPerjumpaan ?? 12,
+      };
+    });
+
+    // Pastikan Petanque Tingkatan 6 wujud dalam senarai unit
+    const hasPetT6 = mappedUnits.some(
+      (u) => u.id === 'sp-petanque-tingkatan-6' || u.kodUnit === 'SP-PETT6-13' || u.nama === 'Petanque Tingkatan 6'
+    );
+    if (!hasPetT6) {
+      mappedUnits.push({
+        id: 'sp-petanque-tingkatan-6',
+        nama: 'Petanque Tingkatan 6',
+        kategori: 'Sukan & Permainan',
+        guruPenyelaras: 'Belum Ditetapkan',
+        bilanganAhli: 25,
+        hariPerjumpaan: 'Rabu',
+        masaPerjumpaan: '3:30 PTG - 5:30 PTG',
+        tempatBiasa: 'Gelanggang Petanque Utama SMK Madai',
+        kodUnit: 'SP-PETT6-13',
+        warnaTema: 'blue',
+        sasaranPerjumpaan: 12,
+      });
+    }
+
+    return mappedUnits;
   } catch (err) {
     console.error('Ralat fetch units dari Supabase:', err);
     return null;
   }
 };
+
+export const syncUnitRenamesInSupabase = async (): Promise<void> => {
+  try {
+    // 1. Kemaskini Alam Sekitar
+    await supabase
+      .from('units')
+      .update({ nama: 'Alam Sekitar', kod_unit: 'KP-ALAM-12' })
+      .or('kod_unit.eq.KP-ALAM-12,nama.eq.Pencinta Alam');
+
+    await supabase
+      .from('records')
+      .update({ nama_unit: 'Alam Sekitar' })
+      .eq('nama_unit', 'Pencinta Alam');
+
+    // 2. Kemaskini Seni Tari (KP-ST-10)
+    await supabase
+      .from('units')
+      .update({ nama: 'Seni Tari', kod_unit: 'KP-ST-10' })
+      .or('kod_unit.eq.KP-KEB-10,kod_unit.eq.KP-ST-10,nama.eq.Kebudayaan');
+
+    await supabase
+      .from('records')
+      .update({ nama_unit: 'Seni Tari' })
+      .eq('nama_unit', 'Kebudayaan');
+
+    // 3. Kemaskini Petanque Perdana (SP-PET-10) & Petanque Tingkatan 6 (SP-PETT6-13)
+    await supabase
+      .from('units')
+      .update({ id: 'sp-petanque-perdana', nama: 'Petanque Perdana', kod_unit: 'SP-PET-10' })
+      .or('kod_unit.eq.SP-PET-T6-10,nama.eq.Petanque Perdana & T6,id.eq.sp-petanque-perdana-t6');
+
+    await supabase
+      .from('records')
+      .update({ nama_unit: 'Petanque Perdana', unit_id: 'sp-petanque-perdana' })
+      .or('nama_unit.eq.Petanque Perdana & T6,unit_id.eq.sp-petanque-perdana-t6');
+
+    // Pastikan kedua-dua unit didaftarkan
+    await supabase.from('units').upsert({
+      id: 'sp-petanque-perdana',
+      nama: 'Petanque Perdana',
+      kategori: 'Sukan & Permainan',
+      guru_penyelaras: 'Belum Ditetapkan',
+      bilangan_ahli: 30,
+      hari_perjumpaan: 'Rabu',
+      masa_perjumpaan: '3:30 PTG - 5:30 PTG',
+      tempat_biasa: 'Gelanggang Petanque Utama SMK Madai',
+      kod_unit: 'SP-PET-10',
+      warna_tema: 'indigo',
+      sasaran_perjumpaan: 12,
+    });
+
+    await supabase.from('units').upsert({
+      id: 'sp-petanque-tingkatan-6',
+      nama: 'Petanque Tingkatan 6',
+      kategori: 'Sukan & Permainan',
+      guru_penyelaras: 'Belum Ditetapkan',
+      bilangan_ahli: 25,
+      hari_perjumpaan: 'Rabu',
+      masa_perjumpaan: '3:30 PTG - 5:30 PTG',
+      tempat_biasa: 'Gelanggang Petanque Utama SMK Madai',
+      kod_unit: 'SP-PETT6-13',
+      warna_tema: 'blue',
+      sasaran_perjumpaan: 12,
+    });
+
+    try {
+      await supabase
+        .from('teachers')
+        .update({ nama_unit: 'Alam Sekitar' })
+        .eq('nama_unit', 'Pencinta Alam');
+
+      await supabase
+        .from('teachers')
+        .update({ nama_unit: 'Seni Tari' })
+        .eq('nama_unit', 'Kebudayaan');
+
+      await supabase
+        .from('teachers')
+        .update({ nama_unit: 'Petanque Perdana', unit_id: 'sp-petanque-perdana' })
+        .or('nama_unit.eq.Petanque Perdana & T6,unit_id.eq.sp-petanque-perdana-t6');
+    } catch {
+      // Abaikan jika tiada teachers table
+    }
+  } catch (err) {
+    console.warn('Ralat menyegerak pembaharuan nama unit ke Supabase:', err);
+  }
+};
+
+export const renamePencintaAlamToAlamSekitarInSupabase = syncUnitRenamesInSupabase;
 
 export const syncUnitToSupabase = async (unit: UnitKokurikulum): Promise<boolean> => {
   try {
@@ -278,6 +497,8 @@ export const fetchTeachersFromSupabase = async (): Promise<GuruKokurikulumItem[]
             isKetua: Boolean(item.is_ketua ?? (item.peranan === 'Ketua Penyelaras / Penasihat')),
             rekodDirekodCount: item.rekod_count || 0,
             jawatan: item.jawatan || item.peranan || 'Guru Penasihat',
+            sesi: item.sesi || '',
+            jawatanLain: item.jawatan_lain || item.jawatanLain || '',
             noTelefon: item.no_telefon || '',
             emel: item.emel || '',
             sumber: 'supabase',

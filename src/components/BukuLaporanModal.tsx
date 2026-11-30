@@ -38,7 +38,7 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold tracking-tight">
-                Buku Laporan Tahunan Kokurikulum Sesi 2026
+                Buku Laporan Tahunan Kokurikulum Sesi 2027
               </h3>
               <p className="text-[11px] text-slate-400">
                 Eksport Kolektif Aktiviti & Pencapaian Lengkap Seluruh Sekolah
@@ -73,8 +73,8 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
             {/* 1. MUKA HADAPAN (COVER PAGE) */}
             <div className="min-h-[250mm] flex flex-col justify-between items-center text-center border-4 border-double border-slate-800 p-8 rounded-xs page-break">
               <div>
-                <div className="w-20 h-20 mx-auto rounded-xl bg-blue-900 text-white flex items-center justify-center text-2xl font-black border-2 border-amber-400 shadow-md">
-                  KPM
+                <div className="w-24 h-24 mx-auto rounded-2xl bg-white p-1.5 flex items-center justify-center border border-slate-300 shadow-md">
+                  <img src="/logo_smkm.png" alt="Logo SMK Madai" className="w-full h-full object-contain" />
                 </div>
                 <h4 className="text-xs font-bold uppercase tracking-widest text-slate-600 mt-4">
                   KEMENTERIAN PENDIDIKAN MALAYSIA
@@ -92,7 +92,7 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
                   BUKU LAPORAN TAHUNAN KOKURIKULUM
                 </h1>
                 <h2 className="text-xl sm:text-2xl font-bold text-blue-900">
-                  SESI PERSEKOLAHAN 2026
+                  SESI PERSEKOLAHAN 2027
                 </h2>
                 <div className="w-24 h-1 bg-amber-500 mx-auto"></div>
                 <p className="text-base font-semibold text-slate-700">
@@ -103,16 +103,16 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
               <div className="border-t border-slate-300 pt-6 w-full text-xs text-slate-600 space-y-1">
                 <p><strong>Disediakan Oleh:</strong> Setiausaha Kokurikulum & Guru-guru Penyelaras Unit SMK Madai</p>
                 <p><strong>Disahkan Oleh:</strong> Pengetua & Penolong Kanan Kokurikulum SMK Madai</p>
-                <p><strong>Platform Penjanaan:</strong> MyKokum+ (Sistem Berpusat Kokurikulum 2026)</p>
-                <p className="text-[10px] text-slate-400">Dicetak pada: 2026-09-21</p>
+                <p><strong>Platform Penjanaan:</strong> MyKokum+ (Sistem Berpusat Kokurikulum 2027)</p>
+                <p className="text-[10px] text-slate-400">Dicetak pada: 2027-09-21</p>
               </div>
             </div>
 
-            {/* 2. RINGKASAN EKSEKUTIF KOKURIKULUM 2026 */}
+            {/* 2. RINGKASAN EKSEKUTIF KOKURIKULUM 2027 */}
             <div className="page-break space-y-6 pt-4">
               <div className="border-b-2 border-slate-900 pb-2 flex items-center justify-between">
                 <h3 className="text-lg font-black uppercase text-slate-900">
-                  1. RINGKASAN EKSEKUTIF KOKURIKULUM 2026
+                  1. RINGKASAN EKSEKUTIF KOKURIKULUM 2027
                 </h3>
                 <span className="text-xs font-bold text-blue-900">SMK Madai</span>
               </div>
@@ -140,7 +140,7 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
 
               <div className="text-xs leading-relaxed space-y-3 text-slate-800">
                 <p>
-                  Sepanjang sesi persekolahan 2026, pelaksanaan aktiviti kokurikulum di <strong>SMK Madai</strong> telah berjalan dengan lancar mengikut jadual yang ditetapkan oleh Unit Kokurikulum. Sebanyak <strong>{units.length} unit</strong> di bawah tiga komponen utama—Sukan & Permainan, Kelab & Persatuan, serta Pasukan Badan Beruniform—telah aktif menjalankan perjumpaan mingguan, kursus kepimpinan, dan menyertai pelbagai kejohanan luar.
+                  Sepanjang sesi persekolahan 2027, pelaksanaan aktiviti kokurikulum di <strong>SMK Madai</strong> telah berjalan dengan lancar mengikut jadual yang ditetapkan oleh Unit Kokurikulum. Sebanyak <strong>{units.length} unit</strong> di bawah tiga komponen utama—Sukan & Permainan, Kelab & Persatuan, serta Pasukan Badan Beruniform—telah aktif menjalankan perjumpaan mingguan, kursus kepimpinan, dan menyertai pelbagai kejohanan luar.
                 </p>
                 <p>
                   Penggunaan platform digital <strong>MyKokum+</strong> telah membolehkan data perjumpaan direkodkan secara langsung sejurus aktiviti tamat. Ini memudahkan pemantauan kehadiran murid, penjanaan One Page Report (OPR) standard, dan pengesahan pencapaian oleh pihak pentadbir.
@@ -150,7 +150,7 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
               {/* DIREKTORI UNIT */}
               <div className="space-y-3 pt-4">
                 <h4 className="text-sm font-bold uppercase text-slate-900 border-b border-slate-200 pb-1">
-                  Direktori Unit Kokurikulum & Guru Penyelaras 2026
+                  Direktori Unit Kokurikulum & Guru Penyelaras 2027
                 </h4>
                 <table className="w-full text-[11px] border-collapse border border-slate-300">
                   <thead className="bg-slate-100 text-slate-800">
@@ -182,12 +182,12 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
               </div>
             </div>
 
-            {/* 3. SENARAI PENCAPAIAN CEMERLANG 2026 */}
+            {/* 3. SENARAI PENCAPAIAN CEMERLANG 2027 */}
             <div className="page-break space-y-4 pt-4">
               <div className="border-b-2 border-slate-900 pb-2 flex items-center justify-between">
                 <h3 className="text-lg font-black uppercase text-slate-900 flex items-center gap-2">
                   <Award className="w-5 h-5 text-amber-500" />
-                  <span>2. REKOD PENCAPAIAN & KEJAYAAN KOKURIKULUM 2026</span>
+                  <span>2. REKOD PENCAPAIAN & KEJAYAAN KOKURIKULUM 2027</span>
                 </h3>
                 <span className="text-xs text-slate-500">Peringkat Daerah / Negeri / Kebangsaan</span>
               </div>
@@ -216,7 +216,7 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
             <div className="space-y-4 pt-4">
               <div className="border-b-2 border-slate-900 pb-2">
                 <h3 className="text-lg font-black uppercase text-slate-900">
-                  3. LOG PENUH PERJUMPAAN & AKTIVITI UNIT KOKURIKULUM 2026
+                  3. LOG PENUH PERJUMPAAN & AKTIVITI UNIT KOKURIKULUM 2027
                 </h3>
               </div>
 
@@ -251,7 +251,7 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
 
               <div className="pt-8 border-t-2 border-slate-800 text-center text-xs text-slate-500">
                 <p className="font-semibold text-slate-700">
-                  BUKU LAPORAN TAHUNAN KOKURIKULUM 2026 - SMK MADAI
+                  BUKU LAPORAN TAHUNAN KOKURIKULUM 2027 - SMK MADAI
                 </p>
                 <p className="text-[10px] mt-0.5">
                   Dijana secara automatik melalui sistem MyKokum+ | Hak Cipta Terpelihara Kementerian Pendidikan Malaysia

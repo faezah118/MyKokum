@@ -1,0 +1,257 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" width="100%" height="100%">
+  <defs>
+    <!-- Text paths for circular text -->
+    <path id="top-arc" d="M 96,252 A 108,108 0 1,1 304,252" fill="none" />
+    <path id="bottom-arc" d="M 108,262 A 96,96 0 0,0 292,262" fill="none" />
+    
+    <!-- Filter for subtle depth -->
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <g id="smk-madai-crest">
+    <!-- 1. SHIELD BASE (Black Outline + Outer Yellow Border) -->
+    <!-- Outer Black Border -->
+    <path d="M 200,8 
+             C 240,24 285,18 318,36 
+             C 310,65 315,105 328,145 
+             C 342,192 340,240 326,285 
+             C 305,345 255,395 200,422 
+             C 145,395 95,345 74,285 
+             C 60,240 58,192 72,145 
+             C 85,105 90,65 82,36 
+             C 115,18 160,24 200,8 Z" 
+          fill="#111111" stroke="#111111" stroke-width="2" />
+
+    <!-- Yellow Shield Rim -->
+    <path d="M 200,14 
+             C 238,28 280,23 312,39 
+             C 304,67 309,104 322,142 
+             C 335,186 333,232 320,274 
+             C 300,332 252,380 200,410 
+             C 148,380 100,332 80,274 
+             C 67,232 65,186 78,142 
+             C 91,104 96,67 88,39 
+             C 120,23 162,28 200,14 Z" 
+          fill="#FDE813" />
+
+    <!-- Inner Shield Blue Field -->
+    <path d="M 200,24 
+             C 234,36 272,32 302,46 
+             C 295,72 300,105 312,140 
+             C 324,180 322,222 310,260 
+             C 292,314 248,362 200,392 
+             C 152,362 108,314 90,260 
+             C 78,222 76,180 88,140 
+             C 100,105 105,72 98,46 
+             C 128,32 166,36 200,24 Z" 
+          fill="#2254A3" stroke="#111111" stroke-width="3" />
+
+    <!-- 2. UPPER FIELD: CHEVRONS & RAYS -->
+    <!-- Yellow Chevron Arrows -->
+    <g fill="#FDE813" stroke="#111111" stroke-width="1.5">
+      <!-- Top Chevron -->
+      <polygon points="200,26 226,62 216,63 200,42 184,63 174,62" />
+      <!-- Middle Chevron -->
+      <polygon points="200,47 236,92 225,93 200,62 175,93 164,92" />
+      <!-- Bottom Chevron -->
+      <polygon points="200,68 246,122 235,123 200,82 165,123 154,122" />
+    </g>
+
+    <!-- Radiating Ray Lines below Chevrons -->
+    <g stroke="#FDE813" stroke-width="2.5" stroke-linecap="round">
+      <line x1="200" y1="88" x2="256" y2="148" />
+      <line x1="200" y1="88" x2="144" y2="148" />
+      <line x1="200" y1="96" x2="264" y2="162" />
+      <line x1="200" y1="96" x2="136" y2="162" />
+      <line x1="200" y1="104" x2="272" y2="176" />
+      <line x1="200" y1="104" x2="128" y2="176" />
+    </g>
+
+    <!-- 3. TWO BLACK SWIFT BIRDS (Burung Layang-Layang) -->
+    <!-- Left Swiftlet Flying Inward-Up -->
+    <g transform="translate(108, 62) rotate(15) scale(0.68)" fill="#111111">
+      <path d="M 40,25 
+               C 32,15 15,2 0,0 
+               C 12,12 20,24 22,35 
+               C 10,38 -5,48 -25,65 
+               C -5,56 12,48 24,42 
+               C 22,55 18,72 8,95 
+               C 20,78 30,62 34,48 
+               C 42,42 55,38 75,36 
+               C 62,35 48,32 40,25 Z" />
+    </g>
+
+    <!-- Right Swiftlet Flying Inward-Up -->
+    <g transform="translate(292, 62) scale(-0.68, 0.68) rotate(15)" fill="#111111">
+      <path d="M 40,25 
+               C 32,15 15,2 0,0 
+               C 12,12 20,24 22,35 
+               C 10,38 -5,48 -25,65 
+               C -5,56 12,48 24,42 
+               C 22,55 18,72 8,95 
+               C 20,78 30,62 34,48 
+               C 42,42 55,38 75,36 
+               C 62,35 48,32 40,25 Z" />
+    </g>
+
+    <!-- 4. MIDDLE SEAL: RED RING & CIRCULAR TEXT -->
+    <!-- Outer Red Ring with Black Borders -->
+    <circle cx="200" cy="245" r="126" fill="#DE1F27" stroke="#111111" stroke-width="4" />
+    <circle cx="200" cy="245" r="92" fill="#2254A3" stroke="#111111" stroke-width="4" />
+
+    <!-- Curved Circular Text: SEKOLAH MENENGAH KEBANGSAAN MADAI -->
+    <text font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="900" font-size="15" fill="#FDE813" letter-spacing="1.2">
+      <textPath href="#top-arc" startOffset="50%" text-anchor="middle">
+        SEKOLAH MENENGAH KEBANGSAAN MADAI
+      </textPath>
+    </text>
+
+    <!-- Lower Curved Text: ★ KUNAK SABAH ★ -->
+    <text font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="900" font-size="15" fill="#FDE813" letter-spacing="2">
+      <textPath href="#bottom-arc" startOffset="50%" text-anchor="middle">
+        &#9733; KUNAK SABAH &#9733;
+      </textPath>
+    </text>
+
+    <!-- 5. BLACK INDUSTRIAL COGWHEEL GEAR (12 Teeth) -->
+    <g id="black-gear">
+      <!-- 12 Gear Teeth -->
+      <g fill="#181818" stroke="#111111" stroke-width="1.5">
+        <!-- 12 teeth positioned radially -->
+        <rect x="190" y="152" width="20" height="20" rx="2" />
+        <rect x="190" y="152" width="20" height="20" rx="2" transform="rotate(30, 200, 245)" />
+        <rect x="190" y="152" width="20" height="20" rx="2" transform="rotate(60, 200, 245)" />
+        <rect x="190" y="152" width="20" height="20" rx="2" transform="rotate(90, 200, 245)" />
+        <rect x="190" y="152" width="20" height="20" rx="2" transform="rotate(120, 200, 245)" />
+        <rect x="190" y="152" width="20" height="20" rx="2" transform="rotate(150, 200, 245)" />
+        <rect x="190" y="152" width="20" height="20" rx="2" transform="rotate(180, 200, 245)" />
+        <rect x="190" y="152" width="20" height="20" rx="2" transform="rotate(210, 200, 245)" />
+        <rect x="190" y="152" width="20" height="20" rx="2" transform="rotate(240, 200, 245)" />
+        <rect x="190" y="152" width="20" height="20" rx="2" transform="rotate(270, 200, 245)" />
+        <rect x="190" y="152" width="20" height="20" rx="2" transform="rotate(300, 200, 245)" />
+        <rect x="190" y="152" width="20" height="20" rx="2" transform="rotate(330, 200, 245)" />
+        <!-- Gear Ring Body -->
+        <circle cx="200" cy="245" r="88" fill="#181818" stroke="#111111" stroke-width="2" />
+      </g>
+    </g>
+
+    <!-- Inner Blue Center Field -->
+    <circle cx="200" cy="245" r="72" fill="#2254A3" stroke="#DE1F27" stroke-width="3.5" />
+
+    <!-- 6. INNER SYMBOLS: YEAR 2006, ATOM & OPEN BOOK -->
+    <!-- Year 2006 in Yellow -->
+    <text x="200" y="196" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="900" font-size="16" fill="#FDE813" text-anchor="middle" letter-spacing="1">
+      2006
+    </text>
+
+    <!-- Red Atomic Structure (Orbitals & Nucleus) -->
+    <g transform="translate(200, 222)" stroke="#DE1F27" stroke-width="2.2" fill="none">
+      <!-- Nucleus -->
+      <circle cx="0" cy="0" r="4.5" fill="#DE1F27" stroke="#FFFFFF" stroke-width="0.8" />
+      <!-- Orbital 1 (Horizontal) -->
+      <ellipse cx="0" cy="0" rx="20" ry="8" />
+      <!-- Orbital 2 (Tilted 60 deg) -->
+      <ellipse cx="0" cy="0" rx="20" ry="8" transform="rotate(60)" />
+      <!-- Orbital 3 (Tilted -60 deg) -->
+      <ellipse cx="0" cy="0" rx="20" ry="8" transform="rotate(-60)" />
+    </g>
+
+    <!-- Open Book (Buku Terbuka) with Red Trim & Yellow Pages -->
+    <g id="open-book" transform="translate(200, 268)">
+      <!-- Book Stand (Rehal) Base in Red -->
+      <path d="M -36,24 L -15,10 L 0,16 L 15,10 L 36,24 L 28,26 L 15,16 L 0,22 L -15,16 L -28,26 Z" 
+            fill="#DE1F27" stroke="#111111" stroke-width="1.5" />
+      
+      <!-- Book Outer Red Cover -->
+      <path d="M -34,4 C -22,-3 -10,0 0,6 C 10,0 22,-3 34,4 L 33,18 C 22,11 10,13 0,20 C -10,13 -22,11 -33,18 Z" 
+            fill="#DE1F27" stroke="#111111" stroke-width="1.8" />
+      
+      <!-- Yellow Pages (Left Page & Right Page) -->
+      <path d="M -32,2 C -21,-5 -9,-2 0,4 L 0,16 C -9,10 -21,7 -31,14 Z" 
+            fill="#FDE813" stroke="#111111" stroke-width="1.5" />
+      <path d="M 32,2 C 21,-5 9,-2 0,4 L 0,16 C 9,10 21,7 31,14 Z" 
+            fill="#FDE813" stroke="#111111" stroke-width="1.5" />
+      
+      <!-- Inner Page Border Lines -->
+      <path d="M -28,2 C -19,-3 -8,0 -2,5" fill="none" stroke="#DE1F27" stroke-width="1" />
+      <path d="M 28,2 C 19,-3 8,0 2,5" fill="none" stroke="#DE1F27" stroke-width="1" />
+      
+      <!-- Spine Center Line -->
+      <line x1="0" y1="4" x2="0" y2="18" stroke="#111111" stroke-width="1.5" />
+    </g>
+
+    <!-- 7. BOTTOM YELLOW SCROLL BANNER (Pita Cogan Kata) -->
+    <!-- Ribbon Shadow / Fold Backs in Red -->
+    <polygon points="56,368 76,336 86,360" fill="#B3141B" stroke="#111111" stroke-width="1.5" />
+    <polygon points="344,368 324,336 314,360" fill="#B3141B" stroke="#111111" stroke-width="1.5" />
+    <polygon points="126,380 134,396 142,382" fill="#B3141B" />
+    <polygon points="274,380 266,396 258,382" fill="#B3141B" />
+
+    <!-- Left Ribbon Fold End -->
+    <path d="M 42,328 
+             C 52,324 72,328 82,342 
+             L 74,380 
+             C 58,368 46,366 32,374 
+             C 38,362 42,348 42,328 Z" 
+          fill="#FDE813" stroke="#111111" stroke-width="2.5" />
+
+    <!-- Right Ribbon Fold End -->
+    <path d="M 358,328 
+             C 348,324 328,328 318,342 
+             L 326,380 
+             C 342,368 354,366 368,374 
+             C 362,362 358,348 358,328 Z" 
+          fill="#FDE813" stroke="#111111" stroke-width="2.5" />
+
+    <!-- Main Yellow Banner Body -->
+    <path d="M 46,332 
+             C 85,308 128,336 158,356 
+             C 174,366 186,370 200,370 
+             C 214,370 226,366 242,356 
+             C 272,336 315,308 354,332 
+             L 358,366 
+             C 318,346 276,376 248,396 
+             C 230,408 216,414 200,414 
+             C 184,414 170,408 152,396 
+             C 124,376 82,346 42,366 Z" 
+          fill="#FDE813" stroke="#111111" stroke-width="3" />
+
+    <!-- Motto Text: BERILMU, BERWAWASAN, BERILTIJAM -->
+    <!-- Left Motto: BERILMU -->
+    <text x="100" y="360" 
+          transform="rotate(18, 100, 360)" 
+          font-family="'Plus Jakarta Sans', Arial, sans-serif" 
+          font-weight="900" 
+          font-size="13" 
+          fill="#111111" 
+          text-anchor="middle" 
+          letter-spacing="0.5">
+      BERILMU
+    </text>
+
+    <!-- Center Motto: BERWAWASAN -->
+    <text x="200" y="396" 
+          font-family="'Plus Jakarta Sans', Arial, sans-serif" 
+          font-weight="900" 
+          font-size="13.5" 
+          fill="#111111" 
+          text-anchor="middle" 
+          letter-spacing="1">
+      BERWAWASAN
+    </text>
+
+    <!-- Right Motto: BERILTIJAM -->
+    <text x="300" y="360" 
+          transform="rotate(-18, 300, 360)" 
+          font-family="'Plus Jakarta Sans', Arial, sans-serif" 
+          font-weight="900" 
+          font-size="13" 
+          fill="#111111" 
+          text-anchor="middle" 
+          letter-spacing="0.5">
+      BERILTIJAM
+    </text>
+  </g>
+</svg>

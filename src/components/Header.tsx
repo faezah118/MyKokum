@@ -1,29 +1,42 @@
 import React from 'react';
-import { Award, BookOpen, Layers, ShieldCheck, FileText, UserPlus, GraduationCap, School } from 'lucide-react';
+import logoSmkMadai from '../assets/logo_smkm.png';
+import { 
+  Award, 
+  BookOpen, 
+  Layers, 
+  ShieldCheck, 
+  UserPlus, 
+  GraduationCap, 
+  School,
+  Lock,
+  LogOut,
+  UserCheck
+} from 'lucide-react';
 import { RekodKokurikulum, UnitKokurikulum } from '../types';
 
 interface HeaderProps {
   records: RekodKokurikulum[];
   units: UnitKokurikulum[];
+  isSukokumLoggedIn: boolean;
+  onOpenLogin: () => void;
+  onLogout: () => void;
   onOpenBukuLaporan: () => void;
   onResetData?: () => void;
   onOpenImportMurid?: () => void;
   onOpenImportGuru?: () => void;
   onOpenSupabaseModal?: () => void;
-  userRole: 'penyelaras' | 'setiausaha';
-  setUserRole: (role: 'penyelaras' | 'setiausaha') => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   records,
   units,
+  isSukokumLoggedIn,
+  onOpenLogin,
+  onLogout,
   onOpenBukuLaporan,
   onOpenImportMurid,
   onOpenImportGuru,
-  userRole,
-  setUserRole,
 }) => {
-  const completedCount = records.filter((r) => r.status === 'Selesai').length;
   const needUpdateCount = records.filter((r) => r.status === 'Perlu Kemaskini').length;
 
   return (
@@ -31,10 +44,15 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
           
-          {/* Logo & Tajuk Aplikasi */}
+          {/* Logo & Tajuk Aplikasi di Sebelah Kiri */}
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-700 to-indigo-800 flex items-center justify-center text-white shadow-sm ring-2 ring-blue-100">
-              <Award className="w-6 h-6" />
+            <div className="w-13 h-13 rounded-xl bg-white flex items-center justify-center shadow-xs border border-slate-200/90 p-1 shrink-0 overflow-hidden ring-2 ring-blue-50">
+              <img
+                src={logoSmkMadai || '/logo_smkm.png'}
+                alt="Logo Rasmi SMK Madai"
+                className="w-full h-full object-contain"
+                loading="eager"
+              />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -46,7 +64,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <span>SMK Madai</span>
                 </span>
                 <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                  Sesi 2026
+                  Sesi 2027
                 </span>
               </div>
               <p className="text-xs text-slate-500 line-clamp-1">
@@ -55,7 +73,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* Quick Metrics & Role Switcher */}
+          {/* Quick Metrics & Auth Action Buttons */}
           <div className="flex items-center flex-wrap gap-2 sm:gap-3">
             {/* Quick Status Pill */}
             <div className="hidden lg:flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 text-xs">
@@ -78,36 +96,8 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </div>
 
-            {/* Switch Peranan Pengguna */}
-            <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
-              <button
-                type="button"
-                onClick={() => setUserRole('penyelaras')}
-                className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-                  userRole === 'penyelaras'
-                    ? 'bg-white text-blue-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-                title="Mod Guru Penyelaras: Fokus pada masukan dan kemaskini aktiviti unit"
-              >
-                Guru Penyelaras
-              </button>
-              <button
-                type="button"
-                onClick={() => setUserRole('setiausaha')}
-                className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-                  userRole === 'setiausaha'
-                    ? 'bg-white text-indigo-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-                title="Mod Setiausaha: Akses analisis makro dan buku laporan tahunan sekolah"
-              >
-                SU Kokurikulum
-              </button>
-            </div>
-
-            {/* Import Murid Button */}
-            {onOpenImportMurid && (
+            {/* CIRI KHAS SU KOKUM: Import Murid (Hanya jika login) */}
+            {isSukokumLoggedIn && onOpenImportMurid && (
               <button
                 type="button"
                 onClick={onOpenImportMurid}
@@ -120,8 +110,8 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {/* Import Guru Button */}
-            {onOpenImportGuru && (
+            {/* CIRI KHAS SU KOKUM: Import Guru (Hanya jika login) */}
+            {isSukokumLoggedIn && onOpenImportGuru && (
               <button
                 type="button"
                 onClick={onOpenImportGuru}
@@ -134,17 +124,50 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {/* Buku Laporan Tahunan Button */}
-            <button
-              type="button"
-              onClick={onOpenBukuLaporan}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold border border-indigo-200 transition-colors"
-              title="Buka Buku Laporan Tahunan Kokurikulum 2026"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Buku Laporan 2026</span>
-              <span className="sm:hidden">Buku 2026</span>
-            </button>
+            {/* CIRI KHAS SU KOKUM: Generate Buku Laporan (Hanya jika login) */}
+            {isSukokumLoggedIn && onOpenBukuLaporan && (
+              <button
+                type="button"
+                onClick={onOpenBukuLaporan}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold border border-indigo-200 transition-colors"
+                title="Buka Buku Laporan Tahunan Kokurikulum 2027"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Buku Laporan 2027</span>
+                <span className="sm:hidden">Buku 2027</span>
+              </button>
+            )}
+
+            {/* Status Log Masuk / Butang Log Masuk SU Kokum */}
+            {isSukokumLoggedIn ? (
+              <div className="flex items-center gap-1.5">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-bold">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>SU Kokum</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-600 text-xs font-semibold transition-colors"
+                  title="Log keluar daripada sesi SU Kokum"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Log Keluar</span>
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold shadow-xs shadow-blue-500/20 transition-all cursor-pointer"
+                title="Log masuk sebagai SU Kokum untuk akses penuh sistem"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Log Masuk SU Kokum</span>
+              </button>
+            )}
+
           </div>
 
         </div>

@@ -27,7 +27,7 @@ interface TakwimViewProps {
   onOpenOPR: (record: RekodKokurikulum) => void;
 }
 
-// Struktur Takwim Bulan & Minggu Persekolahan Sesi 2026
+// Struktur Takwim Bulan & Minggu Persekolahan Sesi 2027
 interface MingguInfo {
   mingguId: string;
   mingguNo: number;
@@ -45,94 +45,94 @@ const BULAN_LIST = [
   'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'
 ];
 
-// Takwim 42 Minggu Persekolahan KPM 2026
-const JADUAL_MINGGU_2026: MingguInfo[] = [
-  // Januari 2026
-  { mingguId: 'M1', mingguNo: 1, bulan: 'Januari', bulanIndex: 0, label: 'M1', tarikhRabu: '7 Jan 2026', acaraKhas: 'Pendaftaran Kokum' },
-  { mingguId: 'M2', mingguNo: 2, bulan: 'Januari', bulanIndex: 0, label: 'M2', tarikhRabu: '14 Jan 2026', acaraKhas: 'Mesyuarat Agung Unit' },
-  { mingguId: 'M3', mingguNo: 3, bulan: 'Januari', bulanIndex: 0, label: 'M3', tarikhRabu: '21 Jan 2026' },
-  { mingguId: 'M4', mingguNo: 4, bulan: 'Januari', bulanIndex: 0, label: 'M4', tarikhRabu: '28 Jan 2026' },
+// Takwim 42 Minggu Persekolahan KPM 2027
+const JADUAL_MINGGU_2027: MingguInfo[] = [
+  // Januari 2027
+  { mingguId: 'M1', mingguNo: 1, bulan: 'Januari', bulanIndex: 0, label: 'M1', tarikhRabu: '7 Jan 2027', acaraKhas: 'Pendaftaran Kokum' },
+  { mingguId: 'M2', mingguNo: 2, bulan: 'Januari', bulanIndex: 0, label: 'M2', tarikhRabu: '14 Jan 2027', acaraKhas: 'Mesyuarat Agung Unit' },
+  { mingguId: 'M3', mingguNo: 3, bulan: 'Januari', bulanIndex: 0, label: 'M3', tarikhRabu: '21 Jan 2027' },
+  { mingguId: 'M4', mingguNo: 4, bulan: 'Januari', bulanIndex: 0, label: 'M4', tarikhRabu: '28 Jan 2027' },
 
-  // Februari 2026
-  { mingguId: 'M5', mingguNo: 5, bulan: 'Februari', bulanIndex: 1, label: 'M5', tarikhRabu: '4 Feb 2026' },
-  { mingguId: 'M6', mingguNo: 6, bulan: 'Februari', bulanIndex: 1, label: 'M6', tarikhRabu: '11 Feb 2026' },
-  { mingguId: 'M7', mingguNo: 7, bulan: 'Februari', bulanIndex: 1, label: 'M7', tarikhRabu: '18 Feb 2026', acaraKhas: 'Merentas Desa SMK Madai' },
-  { mingguId: 'M8', mingguNo: 8, bulan: 'Februari', bulanIndex: 1, label: 'M8', tarikhRabu: '25 Feb 2026' },
+  // Februari 2027
+  { mingguId: 'M5', mingguNo: 5, bulan: 'Februari', bulanIndex: 1, label: 'M5', tarikhRabu: '4 Feb 2027' },
+  { mingguId: 'M6', mingguNo: 6, bulan: 'Februari', bulanIndex: 1, label: 'M6', tarikhRabu: '11 Feb 2027' },
+  { mingguId: 'M7', mingguNo: 7, bulan: 'Februari', bulanIndex: 1, label: 'M7', tarikhRabu: '18 Feb 2027', acaraKhas: 'Merentas Desa SMK Madai' },
+  { mingguId: 'M8', mingguNo: 8, bulan: 'Februari', bulanIndex: 1, label: 'M8', tarikhRabu: '25 Feb 2027' },
 
-  // Mac 2026
-  { mingguId: 'M9', mingguNo: 9, bulan: 'Mac', bulanIndex: 2, label: 'M9', tarikhRabu: '4 Mac 2026' },
-  { mingguId: 'M10', mingguNo: 10, bulan: 'Mac', bulanIndex: 2, label: 'M10', tarikhRabu: '11 Mac 2026' },
-  { mingguId: 'M11', mingguNo: 11, bulan: 'Mac', bulanIndex: 2, label: 'M11', tarikhRabu: '18 Mac 2026', isCuti: true, cutiLabel: 'Cuti Penggal 1' },
-  { mingguId: 'M12', mingguNo: 12, bulan: 'Mac', bulanIndex: 2, label: 'M12', tarikhRabu: '25 Mac 2026' },
+  // Mac 2027
+  { mingguId: 'M9', mingguNo: 9, bulan: 'Mac', bulanIndex: 2, label: 'M9', tarikhRabu: '4 Mac 2027' },
+  { mingguId: 'M10', mingguNo: 10, bulan: 'Mac', bulanIndex: 2, label: 'M10', tarikhRabu: '11 Mac 2027' },
+  { mingguId: 'M11', mingguNo: 11, bulan: 'Mac', bulanIndex: 2, label: 'M11', tarikhRabu: '18 Mac 2027', isCuti: true, cutiLabel: 'Cuti Penggal 1' },
+  { mingguId: 'M12', mingguNo: 12, bulan: 'Mac', bulanIndex: 2, label: 'M12', tarikhRabu: '25 Mac 2027' },
 
-  // April 2026
-  { mingguId: 'M13', mingguNo: 13, bulan: 'April', bulanIndex: 3, label: 'M13', tarikhRabu: '1 Apr 2026' },
-  { mingguId: 'M14', mingguNo: 14, bulan: 'April', bulanIndex: 3, label: 'M14', tarikhRabu: '8 Apr 2026' },
-  { mingguId: 'M15', mingguNo: 15, bulan: 'April', bulanIndex: 3, label: 'M15', tarikhRabu: '15 Apr 2026' },
-  { mingguId: 'M16', mingguNo: 16, bulan: 'April', bulanIndex: 3, label: 'M16', tarikhRabu: '22 Apr 2026' },
-  { mingguId: 'M17', mingguNo: 17, bulan: 'April', bulanIndex: 3, label: 'M17', tarikhRabu: '29 Apr 2026' },
+  // April 2027
+  { mingguId: 'M13', mingguNo: 13, bulan: 'April', bulanIndex: 3, label: 'M13', tarikhRabu: '1 Apr 2027' },
+  { mingguId: 'M14', mingguNo: 14, bulan: 'April', bulanIndex: 3, label: 'M14', tarikhRabu: '8 Apr 2027' },
+  { mingguId: 'M15', mingguNo: 15, bulan: 'April', bulanIndex: 3, label: 'M15', tarikhRabu: '15 Apr 2027' },
+  { mingguId: 'M16', mingguNo: 16, bulan: 'April', bulanIndex: 3, label: 'M16', tarikhRabu: '22 Apr 2027' },
+  { mingguId: 'M17', mingguNo: 17, bulan: 'April', bulanIndex: 3, label: 'M17', tarikhRabu: '29 Apr 2027' },
 
-  // Mei 2026
-  { mingguId: 'M18', mingguNo: 18, bulan: 'Mei', bulanIndex: 4, label: 'M18', tarikhRabu: '6 Mei 2026' },
-  { mingguId: 'M19', mingguNo: 19, bulan: 'Mei', bulanIndex: 4, label: 'M19', tarikhRabu: '13 Mei 2026' },
-  { mingguId: 'M20', mingguNo: 20, bulan: 'Mei', bulanIndex: 4, label: 'M20', tarikhRabu: '20 Mei 2026' },
-  { mingguId: 'M21', mingguNo: 21, bulan: 'Mei', bulanIndex: 4, label: 'M21', tarikhRabu: '27 Mei 2026', isCuti: true, cutiLabel: 'Cuti Penggal 1 Akhir' },
+  // Mei 2027
+  { mingguId: 'M18', mingguNo: 18, bulan: 'Mei', bulanIndex: 4, label: 'M18', tarikhRabu: '6 Mei 2027' },
+  { mingguId: 'M19', mingguNo: 19, bulan: 'Mei', bulanIndex: 4, label: 'M19', tarikhRabu: '13 Mei 2027' },
+  { mingguId: 'M20', mingguNo: 20, bulan: 'Mei', bulanIndex: 4, label: 'M20', tarikhRabu: '20 Mei 2027' },
+  { mingguId: 'M21', mingguNo: 21, bulan: 'Mei', bulanIndex: 4, label: 'M21', tarikhRabu: '27 Mei 2027', isCuti: true, cutiLabel: 'Cuti Penggal 1 Akhir' },
 
-  // Jun 2026
-  { mingguId: 'M22', mingguNo: 22, bulan: 'Jun', bulanIndex: 5, label: 'M22', tarikhRabu: '3 Jun 2026', isCuti: true, cutiLabel: 'Cuti Penggal' },
-  { mingguId: 'M23', mingguNo: 23, bulan: 'Jun', bulanIndex: 5, label: 'M23', tarikhRabu: '10 Jun 2026' },
-  { mingguId: 'M24', mingguNo: 24, bulan: 'Jun', bulanIndex: 5, label: 'M24', tarikhRabu: '17 Jun 2026', acaraKhas: 'Kejohanan Sukan Tahunan' },
-  { mingguId: 'M25', mingguNo: 25, bulan: 'Jun', bulanIndex: 5, label: 'M25', tarikhRabu: '24 Jun 2026' },
+  // Jun 2027
+  { mingguId: 'M22', mingguNo: 22, bulan: 'Jun', bulanIndex: 5, label: 'M22', tarikhRabu: '3 Jun 2027', isCuti: true, cutiLabel: 'Cuti Penggal' },
+  { mingguId: 'M23', mingguNo: 23, bulan: 'Jun', bulanIndex: 5, label: 'M23', tarikhRabu: '10 Jun 2027' },
+  { mingguId: 'M24', mingguNo: 24, bulan: 'Jun', bulanIndex: 5, label: 'M24', tarikhRabu: '17 Jun 2027', acaraKhas: 'Kejohanan Sukan Tahunan' },
+  { mingguId: 'M25', mingguNo: 25, bulan: 'Jun', bulanIndex: 5, label: 'M25', tarikhRabu: '24 Jun 2027' },
 
-  // Julai 2026
-  { mingguId: 'M26', mingguNo: 26, bulan: 'Julai', bulanIndex: 6, label: 'M26', tarikhRabu: '1 Jul 2026' },
-  { mingguId: 'M27', mingguNo: 27, bulan: 'Julai', bulanIndex: 6, label: 'M27', tarikhRabu: '8 Jul 2026' },
-  { mingguId: 'M28', mingguNo: 28, bulan: 'Julai', bulanIndex: 6, label: 'M28', tarikhRabu: '15 Jul 2026' },
-  { mingguId: 'M29', mingguNo: 29, bulan: 'Julai', bulanIndex: 6, label: 'M29', tarikhRabu: '22 Jul 2026' },
-  { mingguId: 'M30', mingguNo: 30, bulan: 'Julai', bulanIndex: 6, label: 'M30', tarikhRabu: '29 Jul 2026' },
+  // Julai 2027
+  { mingguId: 'M26', mingguNo: 26, bulan: 'Julai', bulanIndex: 6, label: 'M26', tarikhRabu: '1 Jul 2027' },
+  { mingguId: 'M27', mingguNo: 27, bulan: 'Julai', bulanIndex: 6, label: 'M27', tarikhRabu: '8 Jul 2027' },
+  { mingguId: 'M28', mingguNo: 28, bulan: 'Julai', bulanIndex: 6, label: 'M28', tarikhRabu: '15 Jul 2027' },
+  { mingguId: 'M29', mingguNo: 29, bulan: 'Julai', bulanIndex: 6, label: 'M29', tarikhRabu: '22 Jul 2027' },
+  { mingguId: 'M30', mingguNo: 30, bulan: 'Julai', bulanIndex: 6, label: 'M30', tarikhRabu: '29 Jul 2027' },
 
-  // Ogos 2026
-  { mingguId: 'M31', mingguNo: 31, bulan: 'Ogos', bulanIndex: 7, label: 'M31', tarikhRabu: '5 Ogo 2026' },
-  { mingguId: 'M32', mingguNo: 32, bulan: 'Ogos', bulanIndex: 7, label: 'M32', tarikhRabu: '12 Ogo 2026' },
-  { mingguId: 'M33', mingguNo: 33, bulan: 'Ogos', bulanIndex: 7, label: 'M33', tarikhRabu: '19 Ogo 2026', acaraKhas: 'Karnival Bulan Kemerdekaan' },
-  { mingguId: 'M34', mingguNo: 34, bulan: 'Ogos', bulanIndex: 7, label: 'M34', tarikhRabu: '26 Ogo 2026' },
+  // Ogos 2027
+  { mingguId: 'M31', mingguNo: 31, bulan: 'Ogos', bulanIndex: 7, label: 'M31', tarikhRabu: '5 Ogo 2027' },
+  { mingguId: 'M32', mingguNo: 32, bulan: 'Ogos', bulanIndex: 7, label: 'M32', tarikhRabu: '12 Ogo 2027' },
+  { mingguId: 'M33', mingguNo: 33, bulan: 'Ogos', bulanIndex: 7, label: 'M33', tarikhRabu: '19 Ogo 2027', acaraKhas: 'Karnival Bulan Kemerdekaan' },
+  { mingguId: 'M34', mingguNo: 34, bulan: 'Ogos', bulanIndex: 7, label: 'M34', tarikhRabu: '26 Ogo 2027' },
 
-  // September 2026
-  { mingguId: 'M35', mingguNo: 35, bulan: 'September', bulanIndex: 8, label: 'M35', tarikhRabu: '2 Sep 2026', isCuti: true, cutiLabel: 'Cuti Penggal 2' },
-  { mingguId: 'M36', mingguNo: 36, bulan: 'September', bulanIndex: 8, label: 'M36', tarikhRabu: '9 Sep 2026' },
-  { mingguId: 'M37', mingguNo: 37, bulan: 'September', bulanIndex: 8, label: 'M37', tarikhRabu: '16 Sep 2026', acaraKhas: 'Hari Malaysia' },
-  { mingguId: 'M38', mingguNo: 38, bulan: 'September', bulanIndex: 8, label: 'M38', tarikhRabu: '23 Sep 2026' },
-  { mingguId: 'M39', mingguNo: 39, bulan: 'September', bulanIndex: 8, label: 'M39', tarikhRabu: '30 Sep 2026' },
+  // September 2027
+  { mingguId: 'M35', mingguNo: 35, bulan: 'September', bulanIndex: 8, label: 'M35', tarikhRabu: '2 Sep 2027', isCuti: true, cutiLabel: 'Cuti Penggal 2' },
+  { mingguId: 'M36', mingguNo: 36, bulan: 'September', bulanIndex: 8, label: 'M36', tarikhRabu: '9 Sep 2027' },
+  { mingguId: 'M37', mingguNo: 37, bulan: 'September', bulanIndex: 8, label: 'M37', tarikhRabu: '16 Sep 2027', acaraKhas: 'Hari Malaysia' },
+  { mingguId: 'M38', mingguNo: 38, bulan: 'September', bulanIndex: 8, label: 'M38', tarikhRabu: '23 Sep 2027' },
+  { mingguId: 'M39', mingguNo: 39, bulan: 'September', bulanIndex: 8, label: 'M39', tarikhRabu: '30 Sep 2027' },
 
-  // Oktober 2026
-  { mingguId: 'M40', mingguNo: 40, bulan: 'Oktober', bulanIndex: 9, label: 'M40', tarikhRabu: '7 Okt 2026', acaraKhas: 'Hari Sukan Negara' },
-  { mingguId: 'M41', mingguNo: 41, bulan: 'Oktober', bulanIndex: 9, label: 'M41', tarikhRabu: '14 Okt 2026' },
-  { mingguId: 'M42', mingguNo: 42, bulan: 'Oktober', bulanIndex: 9, label: 'M42', tarikhRabu: '21 Okt 2026', acaraKhas: 'Perkhemahan Perdana' },
-  { mingguId: 'M43', mingguNo: 43, bulan: 'Oktober', bulanIndex: 9, label: 'M43', tarikhRabu: '28 Okt 2026' },
+  // Oktober 2027
+  { mingguId: 'M40', mingguNo: 40, bulan: 'Oktober', bulanIndex: 9, label: 'M40', tarikhRabu: '7 Okt 2027', acaraKhas: 'Hari Sukan Negara' },
+  { mingguId: 'M41', mingguNo: 41, bulan: 'Oktober', bulanIndex: 9, label: 'M41', tarikhRabu: '14 Okt 2027' },
+  { mingguId: 'M42', mingguNo: 42, bulan: 'Oktober', bulanIndex: 9, label: 'M42', tarikhRabu: '21 Okt 2027', acaraKhas: 'Perkhemahan Perdana' },
+  { mingguId: 'M43', mingguNo: 43, bulan: 'Oktober', bulanIndex: 9, label: 'M43', tarikhRabu: '28 Okt 2027' },
 
-  // November 2026
-  { mingguId: 'M44', mingguNo: 44, bulan: 'November', bulanIndex: 10, label: 'M44', tarikhRabu: '4 Nov 2026' },
-  { mingguId: 'M45', mingguNo: 45, bulan: 'November', bulanIndex: 10, label: 'M45', tarikhRabu: '11 Nov 2026', acaraKhas: 'Hari Anugerah Kokum' },
-  { mingguId: 'M46', mingguNo: 46, bulan: 'November', bulanIndex: 10, label: 'M46', tarikhRabu: '18 Nov 2026' },
-  { mingguId: 'M47', mingguNo: 47, bulan: 'November', bulanIndex: 10, label: 'M47', tarikhRabu: '25 Nov 2026' },
+  // November 2027
+  { mingguId: 'M44', mingguNo: 44, bulan: 'November', bulanIndex: 10, label: 'M44', tarikhRabu: '4 Nov 2027' },
+  { mingguId: 'M45', mingguNo: 45, bulan: 'November', bulanIndex: 10, label: 'M45', tarikhRabu: '11 Nov 2027', acaraKhas: 'Hari Anugerah Kokum' },
+  { mingguId: 'M46', mingguNo: 46, bulan: 'November', bulanIndex: 10, label: 'M46', tarikhRabu: '18 Nov 2027' },
+  { mingguId: 'M47', mingguNo: 47, bulan: 'November', bulanIndex: 10, label: 'M47', tarikhRabu: '25 Nov 2027' },
 
-  // Disember 2026
-  { mingguId: 'M48', mingguNo: 48, bulan: 'Disember', bulanIndex: 11, label: 'M48', tarikhRabu: '2 Dis 2026' },
-  { mingguId: 'M49', mingguNo: 49, bulan: 'Disember', bulanIndex: 11, label: 'M49', tarikhRabu: '9 Dis 2026' },
-  { mingguId: 'M50', mingguNo: 50, bulan: 'Disember', bulanIndex: 11, label: 'M50', tarikhRabu: '16 Dis 2026', isCuti: true, cutiLabel: 'Cuti Akhir Persekolahan' },
-  { mingguId: 'M51', mingguNo: 51, bulan: 'Disember', bulanIndex: 11, label: 'M51', tarikhRabu: '23 Dis 2026', isCuti: true, cutiLabel: 'Cuti Akhir Persekolahan' },
+  // Disember 2027
+  { mingguId: 'M48', mingguNo: 48, bulan: 'Disember', bulanIndex: 11, label: 'M48', tarikhRabu: '2 Dis 2027' },
+  { mingguId: 'M49', mingguNo: 49, bulan: 'Disember', bulanIndex: 11, label: 'M49', tarikhRabu: '9 Dis 2027' },
+  { mingguId: 'M50', mingguNo: 50, bulan: 'Disember', bulanIndex: 11, label: 'M50', tarikhRabu: '16 Dis 2027', isCuti: true, cutiLabel: 'Cuti Akhir Persekolahan' },
+  { mingguId: 'M51', mingguNo: 51, bulan: 'Disember', bulanIndex: 11, label: 'M51', tarikhRabu: '23 Dis 2027', isCuti: true, cutiLabel: 'Cuti Akhir Persekolahan' },
 ];
 
 // Acara Khas Sekolah Utama
 const ACARA_UTAMA_SEKOLAH = [
-  { nama: 'Pendaftaran Kokurikulum & Rumah Sukan', tarikh: '7 Jan 2026', mingguId: 'M1', kategori: 'Semua Unit' },
-  { nama: 'Mesyuarat Agung Kokurikulum Sesi 2026', tarikh: '14 Jan 2026', mingguId: 'M2', kategori: 'Semua Unit' },
-  { nama: 'Kejohanan Merentas Desa SMK Madai', tarikh: '18 Feb 2026', mingguId: 'M7', kategori: 'Sukan & Permainan' },
-  { nama: 'Kejohanan Balapan & Padang Tahunan', tarikh: '17 Jun 2026', mingguId: 'M24', kategori: 'Sukan & Permainan' },
-  { nama: 'Karnival Bulan Kemerdekaan & STEM', tarikh: '19 Ogo 2026', mingguId: 'M33', kategori: 'Kelab & Persatuan' },
-  { nama: 'Sambutan Hari Sukan Negara Peringkat Sekolah', tarikh: '7 Okt 2026', mingguId: 'M40', kategori: 'Sukan & Permainan' },
-  { nama: 'Perkhemahan Perdana Badan Beruniform', tarikh: '21 Okt 2026', mingguId: 'M42', kategori: 'Unit Beruniform' },
-  { nama: 'Hari Anugerah Kecemerlangan Kokum 2026', tarikh: '11 Nov 2026', mingguId: 'M45', kategori: 'Semua Unit' },
+  { nama: 'Pendaftaran Kokurikulum & Rumah Sukan', tarikh: '7 Jan 2027', mingguId: 'M1', kategori: 'Semua Unit' },
+  { nama: 'Mesyuarat Agung Kokurikulum Sesi 2027', tarikh: '14 Jan 2027', mingguId: 'M2', kategori: 'Semua Unit' },
+  { nama: 'Kejohanan Merentas Desa SMK Madai', tarikh: '18 Feb 2027', mingguId: 'M7', kategori: 'Sukan & Permainan' },
+  { nama: 'Kejohanan Balapan & Padang Tahunan', tarikh: '17 Jun 2027', mingguId: 'M24', kategori: 'Sukan & Permainan' },
+  { nama: 'Karnival Bulan Kemerdekaan & STEM', tarikh: '19 Ogo 2027', mingguId: 'M33', kategori: 'Kelab & Persatuan' },
+  { nama: 'Sambutan Hari Sukan Negara Peringkat Sekolah', tarikh: '7 Okt 2027', mingguId: 'M40', kategori: 'Sukan & Permainan' },
+  { nama: 'Perkhemahan Perdana Badan Beruniform', tarikh: '21 Okt 2027', mingguId: 'M42', kategori: 'Unit Beruniform' },
+  { nama: 'Hari Anugerah Kecemerlangan Kokum 2027', tarikh: '11 Nov 2027', mingguId: 'M45', kategori: 'Semua Unit' },
 ];
 
 export const TakwimView: React.FC<TakwimViewProps> = ({
@@ -155,9 +155,9 @@ export const TakwimView: React.FC<TakwimViewProps> = ({
   // Penapisan Minggu mengikut Bulan
   const filteredWeeks = useMemo(() => {
     if (selectedBulanIndex === 'SEMUA') {
-      return JADUAL_MINGGU_2026;
+      return JADUAL_MINGGU_2027;
     }
-    return JADUAL_MINGGU_2026.filter((w) => w.bulanIndex === selectedBulanIndex);
+    return JADUAL_MINGGU_2027.filter((w) => w.bulanIndex === selectedBulanIndex);
   }, [selectedBulanIndex]);
 
   // Penapisan Unit mengikut Kategori & Carian
@@ -235,12 +235,12 @@ export const TakwimView: React.FC<TakwimViewProps> = ({
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-400/30 flex items-center gap-1.5">
                 <CalendarDays className="w-3.5 h-3.5" />
-                <span>Takwim Kokurikulum Sesi 2026</span>
+                <span>Takwim Kokurikulum Sesi 2027</span>
               </span>
               <span className="text-xs text-slate-400">SMK Madai</span>
             </div>
             <h2 className="text-2xl font-bold mt-1.5 tracking-tight">
-              Carta Gantt Perjumpaan & Aktiviti Kokurikulum 2026
+              Carta Gantt Perjumpaan & Aktiviti Kokurikulum 2027
             </h2>
             <p className="text-xs text-slate-300 mt-1 max-w-2xl">
               Perancangan dan pemantauan perjumpaan mingguan (sasaran 12 kali) bagi 41 unit kokurikulum mengikut minggu dan bulan persekolahan.
@@ -256,14 +256,7 @@ export const TakwimView: React.FC<TakwimViewProps> = ({
               <Printer className="w-3.5 h-3.5" />
               <span>Cetak Takwim</span>
             </button>
-            <button
-              type="button"
-              onClick={() => onNavigateTambah()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all"
-            >
-              <Plus className="w-4 h-4" />
-              <span>+ Rekod Aktiviti</span>
-            </button>
+
           </div>
         </div>
       </div>
@@ -466,7 +459,7 @@ export const TakwimView: React.FC<TakwimViewProps> = ({
         <div className="p-3 bg-amber-50/70 border-b border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-amber-600 shrink-0" />
-            <span className="font-bold text-amber-900">Takwim Acara Utama Kokurikulum SMK Madai 2026:</span>
+            <span className="font-bold text-amber-900">Takwim Acara Utama Kokurikulum SMK Madai 2027:</span>
           </div>
           <div className="flex items-center gap-2 overflow-x-auto text-[11px]">
             {ACARA_UTAMA_SEKOLAH.slice(0, 3).map((a, i) => (

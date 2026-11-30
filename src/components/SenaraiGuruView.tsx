@@ -2,15 +2,12 @@ import React, { useState, useMemo } from 'react';
 import { 
   GraduationCap, 
   Search, 
-  Filter, 
   Plus, 
   UploadCloud, 
-  Printer, 
   Download, 
   Shield, 
   Trophy, 
   BookMarked, 
-  UserCheck, 
   Trash2, 
   Edit3, 
   ExternalLink, 
@@ -22,7 +19,9 @@ import {
   Check,
   RefreshCw,
   Database,
-  CloudCheck
+  Sun,
+  Moon,
+  Briefcase
 } from 'lucide-react';
 import { UnitKokurikulum, RekodKokurikulum, KategoriUnit, GuruKokurikulumItem } from '../types';
 
@@ -31,6 +30,7 @@ interface SenaraiGuruViewProps {
   records: RekodKokurikulum[];
   teachers: GuruKokurikulumItem[];
   isLoading?: boolean;
+  isSukokumLoggedIn?: boolean;
   onOpenImportGuru: () => void;
   onSelectUnit: (unitId: string) => void;
   onUpdateUnit: (updatedUnit: UnitKokurikulum) => void;
@@ -39,11 +39,28 @@ interface SenaraiGuruViewProps {
   onRefreshFromSupabase?: () => Promise<void>;
 }
 
+// Model Agregat Profil Seorang Guru dengan 3 Unit (Kelab, Uniform, Sukan)
+export interface UnifiedTeacherProfile {
+  key: string;
+  nama: string;
+  cleanNama: string;
+  sesi: 'Pagi' | 'Petang' | '—';
+  kelabUnits: GuruKokurikulumItem[];
+  uniformUnits: GuruKokurikulumItem[];
+  sukanUnits: GuruKokurikulumItem[];
+  jawatanLain: string;
+  items: GuruKokurikulumItem[];
+  totalRecords: number;
+  phone?: string;
+  emel?: string;
+}
+
 export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
   units,
   records,
   teachers,
   isLoading = false,
+  isSukokumLoggedIn = false,
   onOpenImportGuru,
   onSelectUnit,
   onUpdateUnit,
@@ -52,67 +69,169 @@ export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
   onRefreshFromSupabase,
 }) => {
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [selectedKategori, setSelectedKategori] = useState<'SEMUA' | KategoriUnit>('SEMUA');
-  const [selectedPeranan, setSelectedPeranan] = useState<'SEMUA' | 'Ketua' | 'Penasihat'>('SEMUA');
+  const [selectedSesi, setSelectedSesi] = useState<'SEMUA' | 'Pagi' | 'Petang'>('SEMUA');
+  const [selectedPeranan, setSelectedPeranan] = useState<'SEMUA' | 'Ketua' | 'Penolong' | 'Penasihat'>('SEMUA');
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   
-  // State Modal Tambah / Kemaskini Guru
-  const [showAddModal, setShowAddModal] = useState<boolean>(false);
-  const [editingGuru, setEditingGuru] = useState<GuruKokurikulumItem | null>(null);
-  const [inputNama, setInputNama] = useState<string>('');
-  const [inputUnitId, setInputUnitId] = useState<string>(units[0]?.id || '');
-  const [inputPeranan, setInputPeranan] = useState<'Ketua Penyelaras / Penasihat' | 'Guru Penasihat'>('Ketua Penyelaras / Penasihat');
-  const [inputPhone, setInputPhone] = useState<string>('');
-  const [inputEmel, setInputEmel] = useState<string>('');
+  // State Modal Tambah / Kemaskini Profil Guru
+  const [showModal, setShowModal] = useState<boolean>(false);
+  const [editingTeacher, setEditingTeacher] = useState<UnifiedTeacherProfile | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  // Senarai guru dimuatkan daripada Supabase sahaja
-  const allGuruList: GuruKokurikulumItem[] = useMemo(() => {
-    return teachers.map((g) => {
-      // Kira bilangan rekod aktiviti terkini daripada rekod Supabase
-      const count = records.filter(
-        (r) => r.unitId === g.unitId && (r.namaPelapor === g.nama || r.namaPelapor.toLowerCase().includes(g.nama.toLowerCase()))
+  // Form Fields
+  const [formNama, setFormNama] = useState<string>('');
+  const [formSesi, setFormSesi] = useState<'Pagi' | 'Petang'>('Pagi');
+  const [formKelabUnitId, setFormKelabUnitId] = useState<string>('');
+  const [formKelabRole, setFormKelabRole] = useState<'Ketua Penyelaras / Penasihat' | 'Penolong Penyelaras / Penasihat' | 'Guru Penasihat' | 'TIADA'>('Guru Penasihat');
+  const [formUniformUnitId, setFormUniformUnitId] = useState<string>('');
+  const [formUniformRole, setFormUniformRole] = useState<'Ketua Penyelaras / Penasihat' | 'Penolong Penyelaras / Penasihat' | 'Guru Penasihat' | 'TIADA'>('Guru Penasihat');
+  const [formSukanUnitId, setFormSukanUnitId] = useState<string>('');
+  const [formSukanRole, setFormSukanRole] = useState<'Ketua Penyelaras / Penasihat' | 'Penolong Penyelaras / Penasihat' | 'Guru Penasihat' | 'TIADA'>('Guru Penasihat');
+  const [formJawatanLain, setFormJawatanLain] = useState<string>('');
+  const [formPhone, setFormPhone] = useState<string>('');
+  const [formEmel, setFormEmel] = useState<string>('');
+
+  // Helper untuk membersihkan tag peranan daripada teks
+  const cleanRoleTag = (text: string): string => {
+    if (!text) return '';
+    return text
+      .replace(/\(\s*(?:k|kp|p|ketua|penolong)\s*\)/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  };
+
+  // Kumpulan Unit Mengikut Kategori untuk Dropdown
+  const kelabUnitOptions = useMemo(() => units.filter((u) => u.kategori === 'Kelab & Persatuan'), [units]);
+  const uniformUnitOptions = useMemo(() => units.filter((u) => u.kategori === 'Unit Beruniform'), [units]);
+  const sukanUnitOptions = useMemo(() => units.filter((u) => u.kategori === 'Sukan & Permainan'), [units]);
+
+  // Agregat senarai guru kepada UnifiedTeacherProfile (1 Baris = 1 Guru)
+  const unifiedTeacherList: UnifiedTeacherProfile[] = useMemo(() => {
+    const profileMap = new Map<string, UnifiedTeacherProfile>();
+
+    teachers.forEach((item) => {
+      const clean = cleanRoleTag(item.nama);
+      if (!clean) return;
+      const key = clean.toLowerCase();
+
+      // Kira aktiviti yang direkodkan guru ini
+      const recCount = records.filter(
+        (r) => r.unitId === item.unitId && (r.namaPelapor === item.nama || r.namaPelapor.toLowerCase().includes(clean.toLowerCase()))
       ).length;
+      const itemRecCount = Math.max(item.rekodDirekodCount || 0, recCount);
 
-      return {
-        ...g,
-        rekodDirekodCount: Math.max(g.rekodDirekodCount || 0, count),
-      };
+      if (!profileMap.has(key)) {
+        let sesiVal: 'Pagi' | 'Petang' | '—' = '—';
+        if (item.sesi) {
+          const sLower = item.sesi.toLowerCase();
+          if (sLower.includes('petang')) sesiVal = 'Petang';
+          else if (sLower.includes('pagi')) sesiVal = 'Pagi';
+        }
+
+        profileMap.set(key, {
+          key,
+          nama: clean,
+          cleanNama: clean,
+          sesi: sesiVal,
+          kelabUnits: [],
+          uniformUnits: [],
+          sukanUnits: [],
+          jawatanLain: item.jawatanLain && item.jawatanLain !== '-' ? item.jawatanLain.trim() : '',
+          items: [],
+          totalRecords: 0,
+          phone: item.noTelefon,
+          emel: item.emel,
+        });
+      }
+
+      const prof = profileMap.get(key)!;
+      prof.items.push(item);
+      prof.totalRecords += itemRecCount;
+
+      // Kemaskini sesi jika belum ada
+      if (prof.sesi === '—' && item.sesi) {
+        const sLower = item.sesi.toLowerCase();
+        if (sLower.includes('petang')) prof.sesi = 'Petang';
+        else if (sLower.includes('pagi')) prof.sesi = 'Pagi';
+      }
+
+      // Kemaskini jawatan lain jika ada
+      if (!prof.jawatanLain && item.jawatanLain && item.jawatanLain !== '-') {
+        prof.jawatanLain = item.jawatanLain.trim();
+      }
+
+      // Kemaskini no telefon / emel jika ada
+      if (!prof.phone && item.noTelefon) prof.phone = item.noTelefon;
+      if (!prof.emel && item.emel) prof.emel = item.emel;
+
+      // Klasifikasi unit mengikut kategori
+      if (item.kategoriUnit === 'Kelab & Persatuan') {
+        if (!prof.kelabUnits.some((k) => k.unitId === item.unitId)) {
+          prof.kelabUnits.push(item);
+        }
+      } else if (item.kategoriUnit === 'Unit Beruniform') {
+        if (!prof.uniformUnits.some((u) => u.unitId === item.unitId)) {
+          prof.uniformUnits.push(item);
+        }
+      } else if (item.kategoriUnit === 'Sukan & Permainan') {
+        if (!prof.sukanUnits.some((s) => s.unitId === item.unitId)) {
+          prof.sukanUnits.push(item);
+        }
+      }
     });
+
+    // Susun nama mengikut abjad (A-Z)
+    return Array.from(profileMap.values()).sort((a, b) => a.nama.localeCompare(b.nama));
   }, [teachers, records]);
 
-  // Penapisan & Carian
-  const filteredGuruList = useMemo(() => {
-    return allGuruList.filter((g) => {
-      // Tapis Kategori
-      if (selectedKategori !== 'SEMUA' && g.kategoriUnit !== selectedKategori) {
-        return false;
+  // Penapisan mengikut Carian, Sesi, dan Peranan
+  const filteredTeacherList = useMemo(() => {
+    return unifiedTeacherList.filter((prof) => {
+      // 1. Tapis Sesi
+      if (selectedSesi !== 'SEMUA') {
+        if (prof.sesi !== selectedSesi) return false;
       }
-      // Tapis Peranan
-      if (selectedPeranan === 'Ketua' && !g.isKetua) {
-        return false;
+
+      // 2. Tapis Peranan
+      if (selectedPeranan !== 'SEMUA') {
+        const hasKetua = prof.items.some((i) => i.isKetua || i.peranan === 'Ketua Penyelaras / Penasihat');
+        const hasPenolong = prof.items.some((i) => i.peranan === 'Penolong Penyelaras / Penasihat');
+        const hasPenasihat = prof.items.some((i) => !i.isKetua && i.peranan === 'Guru Penasihat');
+
+        if (selectedPeranan === 'Ketua' && !hasKetua) return false;
+        if (selectedPeranan === 'Penolong' && !hasPenolong) return false;
+        if (selectedPeranan === 'Penasihat' && !hasPenasihat) return false;
       }
-      if (selectedPeranan === 'Penasihat' && g.isKetua) {
-        return false;
-      }
-      // Carian Teks
+
+      // 3. Carian Teks
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase().trim();
-        return (
-          g.nama.toLowerCase().includes(q) ||
-          g.namaUnit.toLowerCase().includes(q) ||
-          g.kategoriUnit.toLowerCase().includes(q) ||
-          (g.jawatan && g.jawatan.toLowerCase().includes(q))
-        );
+        const inName = prof.nama.toLowerCase().includes(q);
+        const inSesi = prof.sesi.toLowerCase().includes(q);
+        const inJawatan = prof.jawatanLain.toLowerCase().includes(q);
+        const inKelab = prof.kelabUnits.some((k) => k.namaUnit.toLowerCase().includes(q));
+        const inUniform = prof.uniformUnits.some((u) => u.namaUnit.toLowerCase().includes(q));
+        const inSukan = prof.sukanUnits.some((s) => s.namaUnit.toLowerCase().includes(q));
+
+        if (!inName && !inSesi && !inJawatan && !inKelab && !inUniform && !inSukan) {
+          return false;
+        }
       }
+
       return true;
     });
-  }, [allGuruList, selectedKategori, selectedPeranan, searchTerm]);
+  }, [unifiedTeacherList, selectedSesi, selectedPeranan, searchTerm]);
 
-  // Statistik Kategori
-  const uniformCount = allGuruList.filter((g) => g.kategoriUnit === 'Unit Beruniform').length;
-  const sukanCount = allGuruList.filter((g) => g.kategoriUnit === 'Sukan & Permainan').length;
-  const kelabCount = allGuruList.filter((g) => g.kategoriUnit === 'Kelab & Persatuan').length;
-  const ketuaCount = allGuruList.filter((g) => g.isKetua).length;
+  // Statistik Kategori & Peranan
+  const totalGuruCount = unifiedTeacherList.length;
+  const pagiCount = unifiedTeacherList.filter((g) => g.sesi === 'Pagi').length;
+  const petangCount = unifiedTeacherList.filter((g) => g.sesi === 'Petang').length;
+  const ketuaCount = unifiedTeacherList.filter((g) => 
+    g.items.some((i) => i.isKetua || i.peranan === 'Ketua Penyelaras / Penasihat')
+  ).length;
+  const penolongCount = unifiedTeacherList.filter((g) => 
+    g.items.some((i) => i.peranan === 'Penolong Penyelaras / Penasihat')
+  ).length;
 
   // Handler Segar Semula Supabase
   const handleRefresh = async () => {
@@ -125,86 +244,199 @@ export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
     }
   };
 
-  // Buka Modal Tambah Guru
-  const handleOpenAddModal = (unitIdPreselect?: string) => {
-    setEditingGuru(null);
-    setInputNama('');
-    setInputUnitId(unitIdPreselect || units[0]?.id || '');
-    setInputPeranan('Guru Penasihat');
-    setInputPhone('');
-    setInputEmel('');
-    setShowAddModal(true);
+  // Buka Modal Tambah Guru Baharu
+  const handleOpenAddModal = () => {
+    setEditingTeacher(null);
+    setFormNama('');
+    setFormSesi('Pagi');
+    setFormKelabUnitId(kelabUnitOptions[0]?.id || '');
+    setFormKelabRole('Guru Penasihat');
+    setFormUniformUnitId(uniformUnitOptions[0]?.id || '');
+    setFormUniformRole('Guru Penasihat');
+    setFormSukanUnitId(sukanUnitOptions[0]?.id || '');
+    setFormSukanRole('Guru Penasihat');
+    setFormJawatanLain('');
+    setFormPhone('');
+    setFormEmel('');
+    setShowModal(true);
   };
 
-  // Buka Modal Edit Guru
-  const handleOpenEditModal = (guru: GuruKokurikulumItem) => {
-    setEditingGuru(guru);
-    setInputNama(guru.nama);
-    setInputUnitId(guru.unitId);
-    setInputPeranan(guru.peranan);
-    setInputPhone(guru.noTelefon || '');
-    setInputEmel(guru.emel || '');
-    setShowAddModal(true);
+  // Buka Modal Edit Guru Sedia Ada
+  const handleOpenEditModal = (profile: UnifiedTeacherProfile) => {
+    setEditingTeacher(profile);
+    setFormNama(profile.nama);
+    setFormSesi(profile.sesi === 'Petang' ? 'Petang' : 'Pagi');
+
+    // Set Kelab
+    const existingKelab = profile.kelabUnits[0];
+    if (existingKelab) {
+      setFormKelabUnitId(existingKelab.unitId);
+      setFormKelabRole(existingKelab.peranan);
+    } else {
+      setFormKelabUnitId('');
+      setFormKelabRole('TIADA');
+    }
+
+    // Set Uniform
+    const existingUniform = profile.uniformUnits[0];
+    if (existingUniform) {
+      setFormUniformUnitId(existingUniform.unitId);
+      setFormUniformRole(existingUniform.peranan);
+    } else {
+      setFormUniformUnitId('');
+      setFormUniformRole('TIADA');
+    }
+
+    // Set Sukan
+    const existingSukan = profile.sukanUnits[0];
+    if (existingSukan) {
+      setFormSukanUnitId(existingSukan.unitId);
+      setFormSukanRole(existingSukan.peranan);
+    } else {
+      setFormSukanUnitId('');
+      setFormSukanRole('TIADA');
+    }
+
+    setFormJawatanLain(profile.jawatanLain || '');
+    setFormPhone(profile.phone || '');
+    setFormEmel(profile.emel || '');
+    setShowModal(true);
   };
 
   // Simpan / Kemas Kini Guru ke Supabase
-  const handleSaveGuruSubmit = async (e: React.FormEvent) => {
+  const handleSaveTeacherSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputNama.trim() || !inputUnitId) return;
+    if (!formNama.trim()) return;
 
-    const targetUnit = units.find((u) => u.id === inputUnitId);
-    if (!targetUnit) return;
+    setIsSubmitting(true);
+    try {
+      const cleanName = cleanRoleTag(formNama.trim());
+      const assignmentsToSave: { unit: UnitKokurikulum; role: 'Ketua Penyelaras / Penasihat' | 'Penolong Penyelaras / Penasihat' | 'Guru Penasihat' }[] = [];
 
-    const newGuruName = inputNama.trim();
-    const isKetuaRole = inputPeranan === 'Ketua Penyelaras / Penasihat';
+      // 1. Semak Kelab & Persatuan
+      if (formKelabUnitId && formKelabRole !== 'TIADA') {
+        const u = units.find((x) => x.id === formKelabUnitId);
+        if (u) assignmentsToSave.push({ unit: u, role: formKelabRole });
+      }
 
-    const guruItemToSave: GuruKokurikulumItem = {
-      id: editingGuru ? editingGuru.id : `guru_${targetUnit.id}_${newGuruName.toLowerCase().replace(/[^a-zA-Z0-9_]/g, '_')}_${Date.now()}`,
-      nama: newGuruName,
-      unitId: targetUnit.id,
-      namaUnit: targetUnit.nama,
-      kategoriUnit: targetUnit.kategori,
-      peranan: inputPeranan,
-      isKetua: isKetuaRole,
-      rekodDirekodCount: editingGuru?.rekodDirekodCount || 0,
-      jawatan: isKetuaRole ? `Guru Penyelaras ${targetUnit.nama}` : 'Guru Penasihat',
-      noTelefon: inputPhone.trim() || undefined,
-      emel: inputEmel.trim() || undefined,
-      sumber: 'supabase',
-    };
+      // 2. Semak Badan Beruniform
+      if (formUniformUnitId && formUniformRole !== 'TIADA') {
+        const u = units.find((x) => x.id === formUniformUnitId);
+        if (u) assignmentsToSave.push({ unit: u, role: formUniformRole });
+      }
 
-    await onSaveGuru(guruItemToSave);
+      // 3. Semak Sukan & Permainan
+      if (formSukanUnitId && formSukanRole !== 'TIADA') {
+        const u = units.find((x) => x.id === formSukanUnitId);
+        if (u) assignmentsToSave.push({ unit: u, role: formSukanRole });
+      }
 
-    // Kemaskini unit secara selari jika Ketua
-    if (isKetuaRole) {
-      onUpdateUnit({
-        ...targetUnit,
-        guruPenyelaras: newGuruName,
-      });
+      // Jika tiada mana-mana unit dipilih tetapi ada nama (contoh jawatan khas)
+      if (assignmentsToSave.length === 0 && units.length > 0) {
+        assignmentsToSave.push({ unit: units[0], role: 'Guru Penasihat' });
+      }
+
+      // Padam unit lama guru yang tidak lagi dipilih
+      if (editingTeacher) {
+        const activeUnitIds = new Set(assignmentsToSave.map((a) => a.unit.id));
+        for (const oldItem of editingTeacher.items) {
+          if (!activeUnitIds.has(oldItem.unitId)) {
+            await onDeleteGuru(oldItem);
+          }
+        }
+      }
+
+      // Simpan setiap penugasan unit guru ke Supabase
+      for (const assign of assignmentsToSave) {
+        const isKetuaRole = assign.role === 'Ketua Penyelaras / Penasihat';
+        const isPenolongRole = assign.role === 'Penolong Penyelaras / Penasihat';
+        const roleLabel = isKetuaRole
+          ? `Guru Penyelaras ${assign.unit.nama}`
+          : isPenolongRole
+          ? `Penolong Penyelaras ${assign.unit.nama}`
+          : 'Guru Penasihat';
+
+        const guruItem: GuruKokurikulumItem = {
+          id: `guru_${assign.unit.id}_${cleanName.toLowerCase().replace(/[^a-zA-Z0-9_]/g, '_')}`,
+          nama: cleanName,
+          unitId: assign.unit.id,
+          namaUnit: assign.unit.nama,
+          kategoriUnit: assign.unit.kategori,
+          peranan: assign.role,
+          isKetua: isKetuaRole,
+          rekodDirekodCount: 0,
+          jawatan: formJawatanLain.trim() ? `${roleLabel} • ${formJawatanLain.trim()}` : roleLabel,
+          sesi: formSesi,
+          jawatanLain: formJawatanLain.trim() || undefined,
+          noTelefon: formPhone.trim() || undefined,
+          emel: formEmel.trim() || undefined,
+          sumber: 'supabase',
+        };
+
+        await onSaveGuru(guruItem);
+
+        // Jika Ketua, kemaskini maklumat penyelaras pada unit
+        if (isKetuaRole) {
+          onUpdateUnit({
+            ...assign.unit,
+            guruPenyelaras: cleanName,
+          });
+        }
+      }
+
+      setShowModal(false);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setShowAddModal(false);
   };
 
-  // Padam Guru dari Supabase
-  const handleDeleteGuruClick = async (guru: GuruKokurikulumItem) => {
-    if (!window.confirm(`Adakah anda pasti mahu memadam rekod "${guru.nama}" (${guru.namaUnit}) dari pangkalan data Supabase?`)) {
+  // Padam Semua Rekod Guru dari Supabase
+  const handleDeleteTeacherProfile = async (profile: UnifiedTeacherProfile) => {
+    const unitNames = [
+      ...profile.kelabUnits.map((u) => u.namaUnit),
+      ...profile.uniformUnits.map((u) => u.namaUnit),
+      ...profile.sukanUnits.map((u) => u.namaUnit),
+    ].join(', ');
+
+    if (!window.confirm(`Adakah anda pasti mahu memadam rekod guru "${profile.nama}" daripada pangkalan data Supabase?\n\nUnit berkaitan: ${unitNames || 'Tiada unit'}`)) {
       return;
     }
-    await onDeleteGuru(guru);
+
+    for (const item of profile.items) {
+      await onDeleteGuru(item);
+    }
   };
 
-  // Muat Turun Senarai Guru (CSV)
+  // Muat Turun Senarai Guru (CSV) Mengikut Format Tepat
   const handleExportCSV = () => {
-    const headers = ['Bil', 'Nama Guru', 'Unit Kokurikulum', 'Kategori', 'Peranan', 'Bil Aktiviti Direkodkan', 'Sumber Pangkalan Data'];
-    const rows = filteredGuruList.map((g, idx) => [
+    const headers = [
+      'Bil',
+      'Nama Guru',
+      'Sesi',
+      'Kelab & Persatuan',
+      'Badan Beruniform',
+      'Sukan & Permainan',
+      'Peranan / Jawatan Lain',
+    ];
+
+    const formatUnitCol = (items: GuruKokurikulumItem[]) => {
+      if (!items || items.length === 0) return '-';
+      return items.map((i) => {
+        const isKetua = i.isKetua || i.peranan === 'Ketua Penyelaras / Penasihat';
+        const isPenolong = i.peranan === 'Penolong Penyelaras / Penasihat';
+        const tag = isKetua ? ' (K)' : isPenolong ? ' (P)' : '';
+        return `${cleanRoleTag(i.namaUnit)}${tag}`;
+      }).join(', ');
+    };
+
+    const rows = filteredTeacherList.map((prof, idx) => [
       idx + 1,
-      `"${g.nama}"`,
-      `"${g.namaUnit}"`,
-      `"${g.kategoriUnit}"`,
-      `"${g.peranan}"`,
-      g.rekodDirekodCount,
-      '"Supabase Database"',
+      `"${prof.nama}"`,
+      `"${prof.sesi}"`,
+      `"${formatUnitCol(prof.kelabUnits)}"`,
+      `"${formatUnitCol(prof.uniformUnits)}"`,
+      `"${formatUnitCol(prof.sukanUnits)}"`,
+      `"${prof.jawatanLain || '-'}"`,
     ]);
 
     const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -212,10 +444,51 @@ export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `senarai_guru_supabase_smk_madai_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `senarai_guru_kokurikulum_smk_madai_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  // Helper Paparan Unit Berserta Simbol (K) & (P)
+  const renderUnitCell = (items: GuruKokurikulumItem[]) => {
+    if (!items || items.length === 0) {
+      return <span className="text-slate-400 font-normal italic">—</span>;
+    }
+
+    return (
+      <div className="flex flex-col gap-1">
+        {items.map((item) => {
+          const isKetua = item.isKetua || item.peranan === 'Ketua Penyelaras / Penasihat';
+          const isPenolong = item.peranan === 'Penolong Penyelaras / Penasihat';
+          const baseName = cleanRoleTag(item.namaUnit);
+
+          return (
+            <div key={item.id} className="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={() => onSelectUnit(item.unitId)}
+                className="font-semibold text-slate-800 hover:text-teal-700 hover:underline flex items-center gap-1 group text-left transition-colors"
+                title={`Lihat maklumat unit ${baseName}`}
+              >
+                <span>{baseName}</span>
+                <ExternalLink className="w-2.5 h-2.5 opacity-0 group-hover:opacity-60 transition-opacity text-teal-600" />
+              </button>
+              {isKetua && (
+                <span className="px-1.5 py-0.2 rounded text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 shadow-2xs">
+                  (K)
+                </span>
+              )}
+              {isPenolong && (
+                <span className="px-1.5 py-0.2 rounded text-[10px] font-black bg-sky-100 text-sky-800 border border-sky-300 shadow-2xs">
+                  (P)
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
   };
 
   return (
@@ -232,14 +505,14 @@ export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>Pangkalan Data Supabase: {allGuruList.length} Guru Sahih</span>
+                <span>Pangkalan Data Supabase: {totalGuruCount} Guru Berdaftar</span>
               </span>
             </div>
             <h2 className="text-2xl font-bold mt-2 tracking-tight">
-              Direktori & Senarai Guru Kokurikulum 2026
+              Direktori & Senarai Guru Kokurikulum 2027
             </h2>
             <p className="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
-              Memaparkan rekod senarai guru yang disahkan daripada pangkalan data Supabase sahaja. Tiada sebarang data tiruan dimuatkan.
+              Memaparkan senarai guru dengan pecahan sesi, kelab persatuan, badan beruniform, sukan permainan serta peranan (K) bagi ketua dan (P) bagi penolong.
             </p>
           </div>
 
@@ -260,95 +533,104 @@ export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
               type="button"
               onClick={handleExportCSV}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/20 transition-colors"
-              title="Eksport data senarai guru ke fail CSV"
+              title="Eksport data senarai guru ke fail CSV mengikut format lajur tepat"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Muat Turun CSV</span>
             </button>
-            <button
-              type="button"
-              onClick={onOpenImportGuru}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-xs transition-colors"
-              title="Import pukal senarai guru dan segerakkan ke Supabase"
-            >
-              <UploadCloud className="w-3.5 h-3.5" />
-              <span>Import Pukal</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleOpenAddModal()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all"
-            >
-              <Plus className="w-4 h-4" />
-              <span>+ Tambah Guru</span>
-            </button>
+            {isSukokumLoggedIn && (
+              <button
+                type="button"
+                onClick={onOpenImportGuru}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-xs transition-colors"
+                title="Import senarai guru mengikut kedudukan sel (Nama, Sesi, Kelab, Uniform, Sukan, Jawatan Lain)"
+              >
+                <UploadCloud className="w-3.5 h-3.5" />
+                <span>Import Pukal Guru</span>
+              </button>
+            )}
+            {isSukokumLoggedIn && (
+              <button
+                type="button"
+                onClick={handleOpenAddModal}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all"
+              >
+                <Plus className="w-4 h-4" />
+                <span>+ Tambah Guru</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
 
       {/* 2. STATS OVERVIEW CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1 */}
+        {/* KPI 1: Jumlah Guru */}
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3.5">
           <div className="p-3 bg-teal-50 text-teal-700 rounded-xl">
-            <GraduationCap className="w-5 h-5" />
+            <Users className="w-5 h-5" />
           </div>
           <div>
             <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-              Jumlah Guru di Supabase
+              Jumlah Guru Unik
             </span>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-xl font-black text-slate-900">{allGuruList.length} Orang</span>
+              <span className="text-xl font-black text-slate-900">{totalGuruCount} Orang</span>
             </div>
-            <span className="text-[10px] text-emerald-600 font-medium">100% Sumber Supabase Sahih</span>
+            <span className="text-[10px] text-emerald-600 font-medium">100% Pangkalan Data Supabase</span>
           </div>
         </div>
 
-        {/* KPI 2 */}
+        {/* KPI 2: Pecahan Sesi */}
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3.5">
+          <div className="p-3 bg-amber-50 text-amber-700 rounded-xl">
+            <Sun className="w-5 h-5" />
+          </div>
+          <div>
+            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+              Pecahan Sesi Bertugas
+            </span>
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs font-bold text-slate-800">Pagi: <span className="text-amber-700 font-black">{pagiCount}</span></span>
+              <span className="text-slate-300">|</span>
+              <span className="text-xs font-bold text-slate-800">Petang: <span className="text-indigo-700 font-black">{petangCount}</span></span>
+            </div>
+            <span className="text-[10px] text-slate-400">SMK Madai 2027</span>
+          </div>
+        </div>
+
+        {/* KPI 3: Kepimpinan Unit (K & P) */}
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3.5">
           <div className="p-3 bg-emerald-50 text-emerald-700 rounded-xl">
             <Shield className="w-5 h-5" />
           </div>
           <div>
             <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-              Unit Beruniform
+              Kepimpinan Unit (K / P)
             </span>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-xl font-black text-slate-900">{uniformCount} Guru</span>
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs font-bold text-amber-800">Ketua (K): <span className="font-black">{ketuaCount}</span></span>
+              <span className="text-slate-300">|</span>
+              <span className="text-xs font-bold text-sky-800">Penolong (P): <span className="font-black">{penolongCount}</span></span>
             </div>
-            <span className="text-[10px] text-slate-400">Badan Beruniform</span>
+            <span className="text-[10px] text-slate-400">Penyelaras & Penolong Kokum</span>
           </div>
         </div>
 
-        {/* KPI 3 */}
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3.5">
-          <div className="p-3 bg-rose-50 text-rose-700 rounded-xl">
-            <Trophy className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-              Sukan & Permainan
-            </span>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-xl font-black text-slate-900">{sukanCount} Guru</span>
-            </div>
-            <span className="text-[10px] text-slate-400">Sukan & Permainan</span>
-          </div>
-        </div>
-
-        {/* KPI 4 */}
+        {/* KPI 4: Liputan 3 Kategori */}
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-3.5">
           <div className="p-3 bg-blue-50 text-blue-700 rounded-xl">
-            <BookMarked className="w-5 h-5" />
+            <Briefcase className="w-5 h-5" />
           </div>
           <div>
             <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-              Kelab & Persatuan
+              Penugasan Unit Lengkap
             </span>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-xl font-black text-slate-900">{kelabCount} Guru</span>
+              <span className="text-xl font-black text-slate-900">{teachers.length}</span>
+              <span className="text-xs text-slate-500">penugasan unit</span>
             </div>
-            <span className="text-[10px] text-slate-400">Kelab & Persatuan</span>
+            <span className="text-[10px] text-slate-400">Kelab • Uniform • Sukan</span>
           </div>
         </div>
       </div>
@@ -362,8 +644,8 @@ export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Cari nama guru, unit kokurikulum, atau peranan..."
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:ring-2 focus:ring-teal-500 focus:outline-hidden transition-all"
+            placeholder="Cari nama guru, unit (STEM, KASPA, Pingpong...), sesi, atau jawatan lain..."
+            className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:ring-2 focus:ring-teal-500 focus:outline-hidden transition-all"
           />
           {searchTerm && (
             <button
@@ -376,29 +658,29 @@ export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
           )}
         </div>
 
-        {/* Category & Role Filters */}
+        {/* Filters */}
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Kategori Filter */}
+          {/* Sesi Filter */}
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
-            {(['SEMUA', 'Unit Beruniform', 'Sukan & Permainan', 'Kelab & Persatuan'] as const).map((kat) => (
+            {(['SEMUA', 'Pagi', 'Petang'] as const).map((sesi) => (
               <button
-                key={kat}
+                key={sesi}
                 type="button"
-                onClick={() => setSelectedKategori(kat)}
-                className={`px-2.5 py-1 rounded-lg transition-all ${
-                  selectedKategori === kat
+                onClick={() => setSelectedSesi(sesi)}
+                className={`px-3 py-1 rounded-lg transition-all ${
+                  selectedSesi === sesi
                     ? 'bg-white text-teal-900 shadow-xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {kat === 'SEMUA' ? 'Semua Kategori' : kat}
+                {sesi === 'SEMUA' ? 'Semua Sesi' : sesi}
               </button>
             ))}
           </div>
 
           {/* Peranan Filter */}
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
-            {(['SEMUA', 'Ketua', 'Penasihat'] as const).map((p) => (
+            {(['SEMUA', 'Ketua', 'Penolong', 'Penasihat'] as const).map((p) => (
               <button
                 key={p}
                 type="button"
@@ -409,26 +691,32 @@ export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {p === 'SEMUA' ? 'Semua Peranan' : p === 'Ketua' ? 'Ketua Penyelaras' : 'Guru Penasihat'}
+                {p === 'SEMUA'
+                  ? 'Semua Peranan'
+                  : p === 'Ketua'
+                  ? 'Ketua (K)'
+                  : p === 'Penolong'
+                  ? 'Penolong (P)'
+                  : 'Penasihat'}
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      {/* 4. MAIN TEACHER DIRECTORY TABLE */}
+      {/* 4. JADUAL UTAMA SENARAI GURU (MENGIKUT URUTAN TEPAT) */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-teal-700" />
             <h3 className="text-sm font-bold text-slate-900">
-              Senarai Guru Sahih ({filteredGuruList.length} Rekod daripada Supabase)
+              Senarai Guru Kokurikulum ({filteredTeacherList.length} Orang)
             </h3>
           </div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
               <Database className="w-3 h-3" />
-              <span>Hanya Rekod Supabase Dimuatkan</span>
+              <span>Sumber Sahih Supabase Cloud</span>
             </span>
           </div>
         </div>
@@ -437,18 +725,18 @@ export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
           <table className="w-full text-xs text-left text-slate-700">
             <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
               <tr>
-                <th className="p-3.5">Bil</th>
-                <th className="p-3.5">Nama Guru</th>
-                <th className="p-3.5">Unit Kokurikulum</th>
-                <th className="p-3.5">Kategori</th>
-                <th className="p-3.5">Peranan</th>
-                <th className="p-3.5 text-center">Aktiviti Direkod</th>
-                <th className="p-3.5 text-center">Status Pangkalan Data</th>
-                <th className="p-3.5 text-right">Tindakan</th>
+                <th className="p-3.5 text-center w-12">Bil</th>
+                <th className="p-3.5">Nama</th>
+                <th className="p-3.5 text-center">Sesi</th>
+                <th className="p-3.5">Kelab Persatuan</th>
+                <th className="p-3.5">Badan Beruniform</th>
+                <th className="p-3.5">Sukan Permainan</th>
+                <th className="p-3.5">Peranan / Jawatan Lain</th>
+                <th className="p-3.5 text-right w-36">Tindakan</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredGuruList.length === 0 ? (
+              {filteredTeacherList.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="p-12 text-center">
                     <div className="max-w-md mx-auto space-y-3">
@@ -456,24 +744,24 @@ export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
                         <GraduationCap className="w-6 h-6" />
                       </div>
                       <h4 className="text-sm font-bold text-slate-900">
-                        {allGuruList.length === 0 
+                        {unifiedTeacherList.length === 0 
                           ? 'Pangkalan Data Belum Mempunyai Rekod Guru'
                           : 'Tiada Rekod Memenuhi Kriteria Carian'}
                       </h4>
                       <p className="text-xs text-slate-500 leading-relaxed">
-                        {allGuruList.length === 0 
-                          ? 'Hanya rekod senarai guru yang disahkan daripada pangkalan data Supabase sahaja akan dipaparkan di sini (tiada data tiruan). Sila klik butang di bawah untuk mendaftar guru baharu atau import fail senarai guru ke pangkalan data Supabase.'
-                          : 'Tiada guru yang sepadan dengan tapisan semasa. Cuba ubah atau kosongkan kata kunci carian.'}
+                        {unifiedTeacherList.length === 0 
+                          ? 'Sila klik butang "+ Tambah Guru" atau butang "Import Pukal Guru" di bahagian atas untuk mendaftar tenaga pengajar ke dalam pangkalan data Supabase.'
+                          : 'Tiada rekod guru yang sepadan dengan kata kunci carian atau tapisan pilihan anda. Sila kosongkan kata kunci carian.'}
                       </p>
-                      {allGuruList.length === 0 && (
-                        <div className="flex items-center justify-center gap-2 pt-2">
+                      {unifiedTeacherList.length === 0 && isSukokumLoggedIn && (
+                        <div className="pt-2 flex items-center justify-center gap-2">
                           <button
                             type="button"
-                            onClick={() => handleOpenAddModal()}
+                            onClick={handleOpenAddModal}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-xs hover:bg-blue-500"
                           >
                             <Plus className="w-3.5 h-3.5" />
-                            <span>Tambah Guru Pertama</span>
+                            <span>+ Tambah Guru Pertama</span>
                           </button>
                           <button
                             type="button"
@@ -489,85 +777,95 @@ export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
                   </td>
                 </tr>
               ) : (
-                filteredGuruList.map((guru, index) => {
+                filteredTeacherList.map((prof, index) => {
                   return (
-                    <tr key={guru.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="p-3.5 font-mono text-slate-400 text-[11px]">
+                    <tr key={prof.key} className="hover:bg-slate-50/80 transition-colors">
+                      {/* 1. Bil */}
+                      <td className="p-3.5 font-mono text-slate-500 text-center text-[11px] font-semibold">
                         {index + 1}
                       </td>
+
+                      {/* 2. Nama */}
                       <td className="p-3.5">
-                        <div className="font-bold text-slate-900 flex items-center gap-2">
-                          <span>{guru.nama}</span>
-                          {guru.isKetua && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                              Ketua
-                            </span>
-                          )}
+                        <div className="font-bold text-slate-900 text-xs">
+                          {prof.nama}
                         </div>
-                        {guru.jawatan && guru.jawatan !== guru.peranan && (
-                          <span className="text-[10px] text-slate-500 block mt-0.5">
-                            {guru.jawatan}
-                          </span>
+                        {(prof.phone || prof.emel) && (
+                          <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400">
+                            {prof.phone && <span>{prof.phone}</span>}
+                            {prof.phone && prof.emel && <span>•</span>}
+                            {prof.emel && <span>{prof.emel}</span>}
+                          </div>
                         )}
                       </td>
-                      <td className="p-3.5">
-                        <button
-                          type="button"
-                          onClick={() => onSelectUnit(guru.unitId)}
-                          className="font-semibold text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-1"
-                        >
-                          <span>{guru.namaUnit}</span>
-                          <ExternalLink className="w-3 h-3 opacity-60" />
-                        </button>
-                      </td>
-                      <td className="p-3.5">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          guru.kategoriUnit === 'Unit Beruniform'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : guru.kategoriUnit === 'Sukan & Permainan'
-                            ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                            : 'bg-blue-50 text-blue-700 border border-blue-200'
-                        }`}>
-                          {guru.kategoriUnit}
-                        </span>
-                      </td>
-                      <td className="p-3.5">
-                        <span className={`font-semibold ${
-                          guru.isKetua ? 'text-teal-800 font-bold' : 'text-slate-600'
-                        }`}>
-                          {guru.peranan}
-                        </span>
-                      </td>
+
+                      {/* 3. Sesi */}
                       <td className="p-3.5 text-center">
-                        <span className="px-2 py-0.5 rounded-full bg-slate-100 font-bold text-slate-800 text-[11px]">
-                          {guru.rekodDirekodCount} Rekod
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          prof.sesi === 'Petang'
+                            ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                            : prof.sesi === 'Pagi'
+                            ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                            : 'bg-slate-100 text-slate-600 border border-slate-200'
+                        }`}>
+                          {prof.sesi}
                         </span>
                       </td>
-                      <td className="p-3.5 text-center">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          <span>Disahkan Supabase</span>
-                        </span>
+
+                      {/* 4. Kelab Persatuan */}
+                      <td className="p-3.5">
+                        {renderUnitCell(prof.kelabUnits)}
                       </td>
+
+                      {/* 5. Badan Beruniform */}
+                      <td className="p-3.5">
+                        {renderUnitCell(prof.uniformUnits)}
+                      </td>
+
+                      {/* 6. Sukan Permainan */}
+                      <td className="p-3.5">
+                        {renderUnitCell(prof.sukanUnits)}
+                      </td>
+
+                      {/* 7. Peranan / Jawatan Lain */}
+                      <td className="p-3.5">
+                        {prof.jawatanLain ? (
+                          <span className="font-medium text-slate-700">
+                            {prof.jawatanLain}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 italic">—</span>
+                        )}
+                      </td>
+
+                      {/* 8. Tindakan (Button Tindakan, Button Delete) */}
                       <td className="p-3.5 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditModal(guru)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 transition-colors"
-                            title="Kemas kini peranan atau unit guru"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteGuruClick(guru)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                            title="Padam guru dari pangkalan data Supabase"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                        {isSukokumLoggedIn ? (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditModal(prof)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-[11px] font-bold border border-teal-200/80 transition-colors shadow-2xs"
+                              title={`Kemaskini peranan atau unit bagi ${prof.nama}`}
+                            >
+                              <Edit3 className="w-3 h-3 text-teal-600" />
+                              <span>Tindakan</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTeacherProfile(prof)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-bold border border-red-200/80 transition-colors shadow-2xs"
+                              title={`Padam rekod ${prof.nama} dari pangkalan data Supabase`}
+                            >
+                              <Trash2 className="w-3 h-3 text-red-600" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[10px] text-slate-400 italic">
+                            Paparan Sahaja
+                          </span>
+                        )}
                       </td>
                     </tr>
                   );
@@ -578,141 +876,237 @@ export const SenaraiGuruView: React.FC<SenaraiGuruViewProps> = ({
         </div>
       </div>
 
-      {/* 5. MODAL TAMBAH / EDIT GURU */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-2xs p-4 animate-fadeIn">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md border border-slate-200 overflow-hidden">
+      {/* 5. MODAL TAMBAH / KEMASKINI GURU DENGAN TIGA UNIT (KELAB, UNIFORM, SUKAN) */}
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-2xs p-4 animate-fadeIn overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl border border-slate-200 overflow-hidden my-8">
             
             {/* Modal Header */}
             <div className="p-4 bg-gradient-to-r from-teal-900 to-slate-900 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <GraduationCap className="w-5 h-5 text-teal-300" />
                 <h4 className="text-sm font-bold">
-                  {editingGuru ? 'Kemaskini Guru di Supabase' : 'Tambah Guru ke Supabase Cloud'}
+                  {editingTeacher ? `Kemaskini Guru: ${editingTeacher.nama}` : 'Tambah Guru Kokurikulum Baharu'}
                 </h4>
               </div>
               <button
                 type="button"
-                onClick={() => setShowAddModal(false)}
+                onClick={() => setShowModal(false)}
                 className="text-slate-300 hover:text-white p-1 rounded-lg hover:bg-white/10"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Form Body */}
-            <form onSubmit={handleSaveGuruSubmit} className="p-5 space-y-4 text-xs">
+            {/* Modal Form */}
+            <form onSubmit={handleSaveTeacherSubmit} className="p-5 space-y-4 text-xs max-h-[80vh] overflow-y-auto">
+              
+              {/* Nama Guru & Sesi */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Nama Penuh Guru <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formNama}
+                    onChange={(e) => setFormNama(e.target.value)}
+                    placeholder="Contoh: Achok Bin Rafai"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 font-semibold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Sesi Bertugas <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={formSesi}
+                    onChange={(e) => setFormSesi(e.target.value as 'Pagi' | 'Petang')}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white font-bold text-slate-800 focus:ring-2 focus:ring-teal-500"
+                  >
+                    <option value="Pagi">Pagi</option>
+                    <option value="Petang">Petang</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* 1. Kelab & Persatuan */}
+              <div className="p-3.5 rounded-xl border border-blue-100 bg-blue-50/40 space-y-2">
+                <div className="flex items-center gap-1.5 text-blue-900 font-bold text-xs">
+                  <BookMarked className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Kelab & Persatuan</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Unit Kelab</label>
+                    <select
+                      value={formKelabUnitId}
+                      onChange={(e) => setFormKelabUnitId(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                    >
+                      <option value="">-- Tiada Kelab --</option>
+                      {kelabUnitOptions.map((u) => (
+                        <option key={u.id} value={u.id}>{u.nama}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Peranan dalam Kelab</label>
+                    <select
+                      value={formKelabRole}
+                      onChange={(e) => setFormKelabRole(e.target.value as any)}
+                      disabled={!formKelabUnitId}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-medium disabled:opacity-50"
+                    >
+                      <option value="Guru Penasihat">Guru Penasihat</option>
+                      <option value="Ketua Penyelaras / Penasihat">Ketua (K)</option>
+                      <option value="Penolong Penyelaras / Penasihat">Penolong (P)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Badan Beruniform */}
+              <div className="p-3.5 rounded-xl border border-emerald-100 bg-emerald-50/40 space-y-2">
+                <div className="flex items-center gap-1.5 text-emerald-900 font-bold text-xs">
+                  <Shield className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Badan Beruniform</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Unit Beruniform</label>
+                    <select
+                      value={formUniformUnitId}
+                      onChange={(e) => setFormUniformUnitId(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                    >
+                      <option value="">-- Tiada Unit Uniform --</option>
+                      {uniformUnitOptions.map((u) => (
+                        <option key={u.id} value={u.id}>{u.nama}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Peranan dalam Uniform</label>
+                    <select
+                      value={formUniformRole}
+                      onChange={(e) => setFormUniformRole(e.target.value as any)}
+                      disabled={!formUniformUnitId}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-medium disabled:opacity-50"
+                    >
+                      <option value="Guru Penasihat">Guru Penasihat</option>
+                      <option value="Ketua Penyelaras / Penasihat">Ketua (K)</option>
+                      <option value="Penolong Penyelaras / Penasihat">Penolong (P)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Sukan & Permainan */}
+              <div className="p-3.5 rounded-xl border border-rose-100 bg-rose-50/40 space-y-2">
+                <div className="flex items-center gap-1.5 text-rose-900 font-bold text-xs">
+                  <Trophy className="w-3.5 h-3.5 text-rose-600" />
+                  <span>Sukan & Permainan</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Unit Sukan</label>
+                    <select
+                      value={formSukanUnitId}
+                      onChange={(e) => setFormSukanUnitId(e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                    >
+                      <option value="">-- Tiada Sukan --</option>
+                      {sukanUnitOptions.map((u) => (
+                        <option key={u.id} value={u.id}>{u.nama}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-600 mb-0.5">Peranan dalam Sukan</label>
+                    <select
+                      value={formSukanRole}
+                      onChange={(e) => setFormSukanRole(e.target.value as any)}
+                      disabled={!formSukanUnitId}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-medium disabled:opacity-50"
+                    >
+                      <option value="Guru Penasihat">Guru Penasihat</option>
+                      <option value="Ketua Penyelaras / Penasihat">Ketua (K)</option>
+                      <option value="Penolong Penyelaras / Penasihat">Penolong (P)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. Peranan / Jawatan Lain */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Nama Penuh Guru <span className="text-red-500">*</span>
+                  Peranan / Jawatan Lain (Pilihan)
                 </label>
                 <input
                   type="text"
-                  required
-                  value={inputNama}
-                  onChange={(e) => setInputNama(e.target.value)}
-                  placeholder="Contoh: Cikgu Ahmad Faris bin Zulkifli"
+                  value={formJawatanLain}
+                  onChange={(e) => setFormJawatanLain(e.target.value)}
+                  placeholder="Contoh: Setiausaha Sukan, Penyelaras Kokurikulum Petang, Bendahari PIBG"
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Unit Kokurikulum <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={inputUnitId}
-                  onChange={(e) => setInputUnitId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-teal-500 font-medium"
-                >
-                  {units.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.nama} ({u.kategori})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Peranan Dalam Unit <span className="text-red-500">*</span>
-                </label>
-                <div className="space-y-2 pt-1">
-                  <label className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
-                    <input
-                      type="radio"
-                      name="modalPeranan"
-                      checked={inputPeranan === 'Ketua Penyelaras / Penasihat'}
-                      onChange={() => setInputPeranan('Ketua Penyelaras / Penasihat')}
-                      className="text-teal-700 focus:ring-teal-500"
-                    />
-                    <div>
-                      <span className="font-bold text-slate-900 block">Ketua Guru Penyelaras / Penasihat</span>
-                      <span className="text-[10px] text-slate-500">Guru utama yang memimpin unit kokurikulum ini</span>
-                    </div>
-                  </label>
-
-                  <label className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
-                    <input
-                      type="radio"
-                      name="modalPeranan"
-                      checked={inputPeranan === 'Guru Penasihat'}
-                      onChange={() => setInputPeranan('Guru Penasihat')}
-                      className="text-teal-700 focus:ring-teal-500"
-                    />
-                    <div>
-                      <span className="font-bold text-slate-900 block">Guru Penasihat</span>
-                      <span className="text-[10px] text-slate-500">Guru penasihat yang bersama-sama mengendalikan perjumpaan</span>
-                    </div>
-                  </label>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+              {/* No. Telefon & Emel */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                     No. Telefon (Pilihan)
                   </label>
                   <input
                     type="text"
-                    value={inputPhone}
-                    onChange={(e) => setInputPhone(e.target.value)}
+                    value={formPhone}
+                    onChange={(e) => setFormPhone(e.target.value)}
                     placeholder="012-3456789"
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    Emel Rasmi / Delima (Pilihan)
+                    Emel Rasmi (Pilihan)
                   </label>
                   <input
                     type="email"
-                    value={inputEmel}
-                    onChange={(e) => setInputEmel(e.target.value)}
+                    value={formEmel}
+                    onChange={(e) => setFormEmel(e.target.value)}
                     placeholder="guru@moe-dl.edu.my"
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                   />
                 </div>
               </div>
 
+              {/* Form Buttons */}
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowAddModal(false)}
+                  onClick={() => setShowModal(false)}
+                  disabled={isSubmitting}
                   className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold flex items-center gap-1.5 shadow-xs"
+                  disabled={isSubmitting}
+                  className="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold flex items-center gap-1.5 shadow-xs disabled:opacity-50"
                 >
-                  <Check className="w-4 h-4" />
-                  <span>Simpan ke Supabase</span>
+                  {isSubmitting ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Check className="w-4 h-4" />
+                  )}
+                  <span>{isSubmitting ? 'Menyimpan...' : 'Simpan ke Supabase'}</span>
                 </button>
               </div>
-            </form>
 
+            </form>
           </div>
         </div>
       )}

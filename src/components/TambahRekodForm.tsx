@@ -44,6 +44,7 @@ interface TambahRekodFormProps {
   units: UnitKokurikulum[];
   students?: MuridUnit[];
   teachers?: GuruKokurikulumItem[];
+  isSukokumLoggedIn?: boolean;
   onOpenImportForUnit?: (unitId: string) => void;
   onSaveRecord: (record: RekodKokurikulum) => void;
   onSaveTeacher?: (guru: GuruKokurikulumItem) => Promise<void>;
@@ -149,6 +150,7 @@ export const TambahRekodForm: React.FC<TambahRekodFormProps> = ({
   units,
   students = [],
   teachers = [],
+  isSukokumLoggedIn = false,
   onOpenImportForUnit,
   onSaveRecord,
   onSaveTeacher,
@@ -175,7 +177,7 @@ export const TambahRekodForm: React.FC<TambahRekodFormProps> = ({
   // Pilihan Jenis Rekod: HANYA ADA 3: 'Perjumpaan Mingguan' | 'Penglibatan' | 'Pencapaian'
   const [jenisRekod, setJenisRekod] = useState<'Perjumpaan Mingguan' | 'Penglibatan' | 'Pencapaian'>('Perjumpaan Mingguan');
   const [peringkat, setPeringkat] = useState<PeringkatAktiviti>('Sekolah');
-  const [tarikh, setTarikh] = useState<string>('2026-09-23');
+  const [tarikh, setTarikh] = useState<string>('2027-09-23');
   const [masaMula, setMasaMula] = useState<string>('14:30');
   const [masaTamat, setMasaTamat] = useState<string>('16:30');
   const [tempat, setTempat] = useState<string>('');
@@ -656,7 +658,7 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
     setTajukAktiviti(`Perjumpaan Mingguan & Amali Asas ${activeUnit.nama}`);
     setJenisRekod('Perjumpaan Mingguan');
     setPeringkat('Sekolah');
-    setTarikh('2026-09-23');
+    setTarikh('2027-09-23');
     setMasaMula('14:30');
     setMasaTamat('16:30');
     setTempat(activeUnit.tempatBiasa || 'Dewan Perdana SMK Madai');
@@ -710,7 +712,7 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
     const cleanObjektif = objektifList.map((o) => o.trim()).filter((o) => o.length > 0);
     const finalObjektif = cleanObjektif.length > 0 
       ? cleanObjektif 
-      : ['Menjayakan aktiviti perjumpaan kokurikulum mengikut perancangan tahunan 2026.'];
+      : ['Menjayakan aktiviti perjumpaan kokurikulum mengikut perancangan tahunan 2027.'];
 
     // Sediakan senarai gambar (maksima 2 keping)
     const finalGambarList: GambarAktiviti[] = [];
@@ -776,7 +778,7 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-lg sm:text-xl font-bold tracking-tight">
-              {isEditing ? 'Kemaskini Rekod Aktiviti' : 'Daftar Rekod Aktiviti Kokurikulum SMK Madai 2026'}
+              {isEditing ? 'Kemaskini Rekod Aktiviti' : 'Daftar Rekod Aktiviti Kokurikulum SMK Madai 2027'}
             </h2>
             <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
               isEditing ? 'bg-amber-200 text-amber-900' : 'bg-blue-100 text-blue-800'
@@ -841,7 +843,7 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
               </h3>
             </div>
             <span className="text-[11px] font-semibold text-slate-500">
-              SMK Madai • Sesi 2026
+              SMK Madai • Sesi 2027
             </span>
           </div>
 
@@ -856,7 +858,7 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
                   <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                     {unitStudents.length} Murid Berdaftar
                   </span>
-                ) : onOpenImportForUnit ? (
+                ) : isSukokumLoggedIn && onOpenImportForUnit ? (
                   <button
                     type="button"
                     onClick={() => onOpenImportForUnit(selectedUnitId)}
@@ -1102,14 +1104,16 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
                 >
                   Kosongkan
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowAddStudentModal(true)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold shadow-xs"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>Tambah Murid</span>
-                </button>
+                {isSukokumLoggedIn && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddStudentModal(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold shadow-xs"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Tambah Murid</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1207,14 +1211,16 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowAddGuruInput(!showAddGuruInput)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-semibold transition-colors self-start"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>+ Tambah Guru ke Supabase</span>
-              </button>
+              {isSukokumLoggedIn && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddGuruInput(!showAddGuruInput)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-semibold transition-colors self-start"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>+ Tambah Guru ke Supabase</span>
+                </button>
+              )}
             </div>
 
             {/* Input Tambah Guru Bertugas ke Supabase */}
@@ -1253,13 +1259,15 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
                     Belum ada rekod guru penasihat di Supabase untuk unit <strong>{activeUnit.nama}</strong>. Sila klik <strong>"+ Tambah Guru ke Supabase"</strong> atau pilih guru lain di bawah.
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAddGuruInput(true)}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-xs self-start sm:self-auto shrink-0"
-                >
-                  + Tambah Guru Sekarang
-                </button>
+                {isSukokumLoggedIn && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAddGuruInput(true)}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-xs self-start sm:self-auto shrink-0"
+                  >
+                    + Tambah Guru Sekarang
+                  </button>
+                )}
               </div>
             ) : (
               /* Senarai Pilihan Guru Sahih Supabase */

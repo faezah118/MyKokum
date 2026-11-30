@@ -20,12 +20,57 @@ export const getStoredUnits = (): UnitKokurikulum[] => {
       return INITIAL_UNITS;
     }
     const parsed = JSON.parse(raw);
-    // Jika senarai unit lama kurang daripada 30 unit (iaitu sebelum penambahan semua unit SMK Madai)
-    if (!Array.isArray(parsed) || parsed.length < 30) {
-      localStorage.setItem(STORAGE_KEYS.UNITS, JSON.stringify(INITIAL_UNITS));
-      return INITIAL_UNITS;
+    const list: UnitKokurikulum[] = Array.isArray(parsed) && parsed.length >= 30 ? parsed : INITIAL_UNITS;
+    
+    let hasChanges = false;
+    let processedList: UnitKokurikulum[] = list.map((u: UnitKokurikulum) => {
+      if (u.kodUnit === 'KP-ALAM-12' || u.nama === 'Pencinta Alam') {
+        hasChanges = true;
+        return { ...u, nama: 'Alam Sekitar', kodUnit: 'KP-ALAM-12' };
+      }
+      if (u.kodUnit === 'KP-KEB-10' || u.kodUnit === 'KP-ST-10' || u.nama === 'Kebudayaan') {
+        hasChanges = true;
+        return { ...u, nama: 'Seni Tari', kodUnit: 'KP-ST-10' };
+      }
+      if (u.id === 'sp-petanque-perdana-t6' || u.kodUnit === 'SP-PET-T6-10' || u.nama === 'Petanque Perdana & T6') {
+        hasChanges = true;
+        return {
+          ...u,
+          id: 'sp-petanque-perdana',
+          nama: 'Petanque Perdana',
+          kodUnit: 'SP-PET-10',
+          warnaTema: 'indigo',
+        };
+      }
+      return u;
+    });
+
+    // Pastikan Petanque Tingkatan 6 (SP-PETT6-13) sentiasa wujud sebagai unit berasingan
+    const hasPetanqueT6 = processedList.some(
+      (u) => u.id === 'sp-petanque-tingkatan-6' || u.kodUnit === 'SP-PETT6-13' || u.nama === 'Petanque Tingkatan 6'
+    );
+    if (!hasPetanqueT6) {
+      hasChanges = true;
+      processedList.push({
+        id: 'sp-petanque-tingkatan-6',
+        nama: 'Petanque Tingkatan 6',
+        kategori: 'Sukan & Permainan',
+        guruPenyelaras: 'Belum Ditetapkan',
+        bilanganAhli: 25,
+        hariPerjumpaan: 'Rabu',
+        masaPerjumpaan: '3:30 PTG - 5:30 PTG',
+        tempatBiasa: 'Gelanggang Petanque Utama SMK Madai',
+        kodUnit: 'SP-PETT6-13',
+        warnaTema: 'blue',
+        sasaranPerjumpaan: 12,
+      });
     }
-    return parsed;
+
+    if (hasChanges) {
+      localStorage.setItem(STORAGE_KEYS.UNITS, JSON.stringify(processedList));
+    }
+
+    return processedList;
   } catch (err) {
     console.error('Ralat membaca units dari localStorage:', err);
     return INITIAL_UNITS;
@@ -58,7 +103,29 @@ export const getStoredStudents = (): MuridUnit[] => {
       return INITIAL_STUDENTS;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : INITIAL_STUDENTS;
+    const list = Array.isArray(parsed) ? parsed : INITIAL_STUDENTS;
+    return list.map((s: MuridUnit) => {
+      let kelab = s.kelabPersatuan;
+      if (kelab === 'Pencinta Alam') kelab = 'Alam Sekitar';
+      if (kelab === 'Kebudayaan') kelab = 'Seni Tari';
+
+      let sukan = s.sukanPermainan;
+      let unitId = s.unitId;
+      if (unitId === 'sp-petanque-perdana-t6' || sukan === 'Petanque Perdana & T6') {
+        const isT6 =
+          (s.tingkatanKelas || '').toLowerCase().includes('6') ||
+          (s.tingkatanKelas || '').toLowerCase().includes('t6');
+        if (isT6) {
+          if (unitId === 'sp-petanque-perdana-t6') unitId = 'sp-petanque-tingkatan-6';
+          if (sukan === 'Petanque Perdana & T6') sukan = 'Petanque Tingkatan 6';
+        } else {
+          if (unitId === 'sp-petanque-perdana-t6') unitId = 'sp-petanque-perdana';
+          if (sukan === 'Petanque Perdana & T6') sukan = 'Petanque Perdana';
+        }
+      }
+
+      return { ...s, kelabPersatuan: kelab, sukanPermainan: sukan, unitId };
+    });
   } catch (err) {
     console.error('Ralat membaca senarai murid dari localStorage:', err);
     return INITIAL_STUDENTS;
@@ -128,11 +195,13 @@ export const importStudentsForUnit = (
   }
 
   saveStoredStudents(updatedList);
+  syncUnitsMemberCount(updatedList);
   return { students: updatedList, addedCount: prepared.length };
 };
 
 export const importStudentsMultiUnits = (
-  items: { unitId: string; student: Omit<MuridUnit, 'id' | 'unitId'> }[]
+  items: { unitId: string; student: Omit<MuridUnit, 'id' | 'unitId'> }[],
+  mode: 'append' | 'replace' = 'append'
 ): { students: MuridUnit[]; addedCount: number } => {
   const current = getStoredStudents();
   const now = new Date().toISOString();
@@ -146,15 +215,32 @@ export const importStudentsMultiUnits = (
     jantina: item.student.jantina || 'Lelaki',
     jawatan: item.student.jawatan?.trim() || 'Ahli Aktif',
     tarikhDidaftar: now,
+    kelabPersatuan: item.student.kelabPersatuan?.trim(),
+    unitBeruniform: item.student.unitBeruniform?.trim(),
+    sukanPermainan: item.student.sukanPermainan?.trim(),
   }));
 
-  const updatedList = [...prepared, ...current];
+  let updatedList: MuridUnit[];
+  if (mode === 'replace') {
+    updatedList = prepared;
+  } else {
+    // Elakkan duplikasi tepat (unitId yang sama dan noKp/namaMurid yang sama)
+    const existingKeys = new Set(
+      current.map((s) => `${s.unitId}__${(s.noKp || s.namaMurid).toLowerCase().trim()}`)
+    );
+    const nonDuplicates = prepared.filter(
+      (p) => !existingKeys.has(`${p.unitId}__${(p.noKp || p.namaMurid).toLowerCase().trim()}`)
+    );
+    updatedList = [...nonDuplicates, ...current];
+  }
+
   saveStoredStudents(updatedList);
+  syncUnitsMemberCount(updatedList);
   return { students: updatedList, addedCount: prepared.length };
 };
 
 // Menyelaraskan bilangan ahli dalam unit apabila bilangan murid berubah
-const syncUnitsMemberCount = (students: MuridUnit[]) => {
+export const syncUnitsMemberCount = (students: MuridUnit[]) => {
   try {
     const units = getStoredUnits();
     let hasChanges = false;
@@ -165,8 +251,8 @@ const syncUnitsMemberCount = (students: MuridUnit[]) => {
     });
 
     const updatedUnits = units.map((u) => {
-      const actualCount = countByUnitId[u.id];
-      if (actualCount && actualCount > 0 && actualCount !== u.bilanganAhli) {
+      const actualCount = countByUnitId[u.id] || 0;
+      if (actualCount !== u.bilanganAhli) {
         hasChanges = true;
         return { ...u, bilanganAhli: actualCount };
       }
@@ -194,7 +280,16 @@ export const getStoredRecords = (): RekodKokurikulum[] => {
     if (!Array.isArray(parsed)) {
       return [];
     }
-    return parsed;
+    return parsed.map((rec: RekodKokurikulum) => {
+      if (rec.unitId === 'sp-petanque-perdana-t6' || rec.namaUnit === 'Petanque Perdana & T6') {
+        return {
+          ...rec,
+          unitId: 'sp-petanque-perdana',
+          namaUnit: 'Petanque Perdana',
+        };
+      }
+      return rec;
+    });
   } catch (err) {
     console.error('Ralat membaca rekod dari localStorage:', err);
     return [];

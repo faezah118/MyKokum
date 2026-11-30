@@ -1,6 +1,8 @@
 {
   "name": "MyKokum+",
-  "description": "Platform Pengurusan dan Pelaporan Aktiviti Kokurikulum Sekolah 2026 - Rekod, OPR Automatik & Analisis Terpusat",
+  "description": "Platform Pengurusan dan Pelaporan Aktiviti Kokurikulum Sekolah 2027 - Rekod, OPR Automatik & Analisis Terpusat",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

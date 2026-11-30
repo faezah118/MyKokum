@@ -26,6 +26,7 @@ import { DeleteConfirmModal } from './DeleteConfirmModal';
 interface LaporanViewProps {
   records: RekodKokurikulum[];
   units: UnitKokurikulum[];
+  isSukokumLoggedIn?: boolean;
   onOpenOPR: (record: RekodKokurikulum) => void;
   onEditRecord: (record: RekodKokurikulum) => void;
   onDeleteRecord: (id: string) => void;
@@ -38,6 +39,7 @@ interface LaporanViewProps {
 export const LaporanView: React.FC<LaporanViewProps> = ({
   records,
   units,
+  isSukokumLoggedIn = false,
   onOpenOPR,
   onEditRecord,
   onDeleteRecord,
@@ -151,7 +153,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
         <div>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-              Laporan Aktiviti Kokurikulum 2026
+              Laporan Aktiviti Kokurikulum 2027
             </h2>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -178,15 +180,17 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
             <span>+ Rekod Baharu</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenBukuLaporan}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition-colors"
-            title="Buku Laporan Tahunan Lengkap 2026"
-          >
-            <BookOpen className="w-4 h-4" />
-            <span className="hidden sm:inline">Buku Laporan</span>
-          </button>
+          {isSukokumLoggedIn && (
+            <button
+              type="button"
+              onClick={onOpenBukuLaporan}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition-colors"
+              title="Buku Laporan Tahunan Lengkap 2027"
+            >
+              <BookOpen className="w-4 h-4 text-indigo-700" />
+              <span className="hidden sm:inline">Buku Laporan</span>
+            </button>
+          )}
         </div>
       </div>
 

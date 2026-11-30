@@ -14,6 +14,7 @@ import { BukuLaporanModal } from './components/BukuLaporanModal';
 import { ImportMuridModal } from './components/ImportMuridModal';
 import { ImportGuruModal, ParsedGuruRow } from './components/ImportGuruModal';
 import { SenaraiMuridUnitModal } from './components/SenaraiMuridUnitModal';
+import { LoginPage } from './components/LoginPage';
 import { 
   UnitKokurikulum, 
   RekodKokurikulum, 
@@ -39,6 +40,7 @@ import {
   addStoredStudent,
   deleteStoredStudent,
   importStudentsForUnit,
+  importStudentsMultiUnits,
   resetToDemoData 
 } from './utils/storage';
 import { 
@@ -53,7 +55,9 @@ import {
   syncUnitToSupabase,
   syncTeacherToSupabase,
   deleteTeacherFromSupabase,
-  batchSyncTeachersToSupabase
+  batchSyncTeachersToSupabase,
+  deleteClassesWithoutStudentsFromSupabase,
+  syncUnitRenamesInSupabase
 } from './services/supabase';
 
 export default function App() {
@@ -63,6 +67,37 @@ export default function App() {
   const [teachers, setTeachers] = useState<GuruKokurikulumItem[]>([]);
   const [activeTab, setActiveTab] = useState<ActiveTab>('laporan');
   const [userRole, setUserRole] = useState<'penyelaras' | 'setiausaha'>('penyelaras');
+  const [isSukokumLoggedIn, setIsSukokumLoggedIn] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('mykokum_sukokum_auth') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleLoginSuccess = (username: string) => {
+    setIsSukokumLoggedIn(true);
+    try {
+      localStorage.setItem('mykokum_sukokum_auth', 'true');
+    } catch (e) {
+      console.warn('Storage error:', e);
+    }
+    showToast(`Log masuk berjaya sebagai ${username}! Semua menu dan ciri pengurusan telah dibuka.`);
+    setActiveTab('laporan');
+  };
+
+  const handleLogout = () => {
+    setIsSukokumLoggedIn(false);
+    try {
+      localStorage.removeItem('mykokum_sukokum_auth');
+    } catch (e) {
+      console.warn('Storage error:', e);
+    }
+    showToast('Anda telah log keluar daripada sesi SU Kokum.');
+    if (activeTab === 'login') {
+      setActiveTab('laporan');
+    }
+  };
 
   // Modals & Sub-states
   const [editingRecord, setEditingRecord] = useState<RekodKokurikulum | null>(null);
@@ -77,6 +112,7 @@ export default function App() {
 
   const [targetUnitForAdd, setTargetUnitForAdd] = useState<string | undefined>(undefined);
   const [targetUnitFilter, setTargetUnitFilter] = useState<string | undefined>(undefined);
+  const [selectedUnitForSenarai, setSelectedUnitForSenarai] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Load from local storage immediately, then check Supabase Cloud
@@ -112,9 +148,20 @@ export default function App() {
         }
 
         if (cloudStudents && cloudStudents.length > 0) {
-          setStudents(cloudStudents);
-          saveStoredStudents(cloudStudents);
+          const validStudents = cloudStudents.filter((s) => s.namaMurid && s.namaMurid.trim() !== '');
+          setStudents(validStudents);
+          saveStoredStudents(validStudents);
         }
+
+        // Jalankan pemadaman kelas tanpa murid dalam database Supabase secara automatik
+        deleteClassesWithoutStudentsFromSupabase().catch((err) => {
+          console.warn('Pembersihan kelas kosong Supabase:', err);
+        });
+
+        // Selaraskan pembaharuan nama unit rasmi (Alam Sekitar, Seni Tari dsb.) di Supabase
+        syncUnitRenamesInSupabase().catch((err) => {
+          console.warn('Kemaskini nama unit di Supabase:', err);
+        });
 
         // Hanya paparkan rekod senarai guru dari Supabase sahaja
         if (cloudTeachers !== null) {
@@ -215,6 +262,21 @@ export default function App() {
     showToast(`Berjaya menyimpan ${res.addedCount} orang murid untuk unit "${targetUnit?.nama || 'Kokurikulum'}".`);
   };
 
+  // Handle Multi-Unit Student Import (Format: Nama, No KP, Kelas, Kelab, Uniform, Sukan)
+  const handleImportMultiUnits = (
+    items: { unitId: string; student: Omit<MuridUnit, 'id' | 'unitId'> }[],
+    mode: 'append' | 'replace',
+    uniqueStudentCount: number
+  ) => {
+    const res = importStudentsMultiUnits(items, mode);
+    setStudents(res.students);
+    const updatedUnits = getStoredUnits();
+    setUnits(updatedUnits);
+    showToast(
+      `Berjaya mengimport ${uniqueStudentCount} orang murid (${res.addedCount} pendaftaran unit kokurikulum SMK Madai).`
+    );
+  };
+
   // Handle Single Student Add
   const handleAddStudent = (student: MuridUnit) => {
     const updated = addStoredStudent(student);
@@ -261,7 +323,7 @@ export default function App() {
     setStudents(demo.students);
     setEditingRecord(null);
     setActiveTab('laporan');
-    showToast('Data contoh rasmi SMK Madai 2026 berjaya dimuatkan semula.');
+    showToast('Data contoh rasmi SMK Madai 2027 berjaya dimuatkan semula.');
   };
 
   // Handle Import Guru - Segerak ke Supabase
@@ -272,16 +334,28 @@ export default function App() {
     const newGuruItems: GuruKokurikulumItem[] = assignments.map((a, idx) => {
       const targetUnit = units.find((u) => u.id === a.unitIdMatched);
       const isKetua = a.peranan === 'Ketua Penyelaras / Penasihat';
+      const isPenolong = a.peranan === 'Penolong Penyelaras / Penasihat';
+      let jawatanLabel = isKetua
+        ? `Guru Penyelaras ${targetUnit?.nama || ''}`
+        : isPenolong
+        ? `Penolong Penyelaras ${targetUnit?.nama || ''}`
+        : 'Guru Penasihat';
+      if (a.jawatanLain && a.jawatanLain.trim() !== '' && a.jawatanLain !== '-') {
+        jawatanLabel = `${jawatanLabel} • ${a.jawatanLain}`;
+      }
+
       return {
         id: `guru_${a.unitIdMatched}_${a.namaGuru.toLowerCase().replace(/[^a-zA-Z0-9_]/g, '_')}_${Date.now()}_${idx}`,
         nama: a.namaGuru,
         unitId: a.unitIdMatched,
         namaUnit: targetUnit?.nama || a.unitDetected || 'Unit Kokurikulum',
-        kategoriUnit: targetUnit?.kategori || 'Kelab & Persatuan',
+        kategoriUnit: targetUnit?.kategori || a.kategoriUnit || 'Kelab & Persatuan',
         peranan: a.peranan,
         isKetua: isKetua,
         rekodDirekodCount: 0,
-        jawatan: isKetua ? `Guru Penyelaras ${targetUnit?.nama || ''}` : 'Guru Penasihat',
+        jawatan: jawatanLabel,
+        sesi: a.sesi,
+        jawatanLain: a.jawatanLain,
         noTelefon: a.noTelefon,
         emel: a.emel,
         sumber: 'supabase',
@@ -452,14 +526,34 @@ export default function App() {
       <Header
         records={records}
         units={units}
-        onOpenBukuLaporan={() => setShowBukuLaporan(true)}
+        isSukokumLoggedIn={isSukokumLoggedIn}
+        onOpenLogin={() => setActiveTab('login')}
+        onLogout={handleLogout}
+        onOpenBukuLaporan={() => {
+          if (!isSukokumLoggedIn) {
+            showToast('Sila log masuk sebagai SU Kokum untuk menjana Buku Laporan.');
+            setActiveTab('login');
+            return;
+          }
+          setShowBukuLaporan(true);
+        }}
         onOpenImportMurid={() => {
+          if (!isSukokumLoggedIn) {
+            showToast('Sila log masuk sebagai SU Kokum untuk import murid.');
+            setActiveTab('login');
+            return;
+          }
           setTargetUnitForImport(undefined);
           setShowImportMurid(true);
         }}
-        onOpenImportGuru={() => setShowImportGuru(true)}
-        userRole={userRole}
-        setUserRole={setUserRole}
+        onOpenImportGuru={() => {
+          if (!isSukokumLoggedIn) {
+            showToast('Sila log masuk sebagai SU Kokum untuk import guru.');
+            setActiveTab('login');
+            return;
+          }
+          setShowImportGuru(true);
+        }}
       />
 
       {/* Navigasi Utama */}
@@ -473,6 +567,7 @@ export default function App() {
         }}
         recordCount={records.length}
         unitCount={units.length}
+        isSukokumLoggedIn={isSukokumLoggedIn}
       />
 
       {/* Main App Container */}
@@ -490,7 +585,13 @@ export default function App() {
             units={units}
             students={students}
             teachers={teachers}
+            isSukokumLoggedIn={isSukokumLoggedIn}
             onOpenImportForUnit={(unitId) => {
+              if (!isSukokumLoggedIn) {
+                showToast('Sila log masuk sebagai SU Kokum untuk import murid.');
+                setActiveTab('login');
+                return;
+              }
               setTargetUnitForImport(unitId);
               setShowImportMurid(true);
             }}
@@ -510,6 +611,7 @@ export default function App() {
           <LaporanView
             records={records}
             units={units}
+            isSukokumLoggedIn={isSukokumLoggedIn}
             onOpenOPR={(record) => setActiveOPRRecord(record)}
             onEditRecord={handleStartEdit}
             onDeleteRecord={handleDeleteRecord}
@@ -518,29 +620,36 @@ export default function App() {
               setEditingRecord(null);
               setActiveTab('tambah');
             }}
-            onOpenBukuLaporan={() => setShowBukuLaporan(true)}
+            onOpenBukuLaporan={() => {
+              if (!isSukokumLoggedIn) {
+                showToast('Sila log masuk sebagai SU Kokum untuk menjana Buku Laporan.');
+                setActiveTab('login');
+                return;
+              }
+              setShowBukuLaporan(true);
+            }}
             initialFilterUnitId={targetUnitFilter}
           />
         )}
 
-        {/* Tab 3: Senarai Unit Kokurikulum (41 Unit SMK Madai) */}
+        {/* Tab 3: Senarai Murid Mengikut Unit Kokurikulum */}
         {activeTab === 'senarai' && (
           <SenaraiUnitView
             units={units}
             records={records}
             students={students}
-            onAddUnit={handleAddUnit}
-            onSelectUnitForRecord={handleSelectUnitForRecord}
-            onFilterRecordsByUnit={(unitId) => {
-              setTargetUnitFilter(unitId);
-              setActiveTab('laporan');
-            }}
+            isSukokumLoggedIn={isSukokumLoggedIn}
+            initialUnitId={selectedUnitForSenarai}
+            onAddStudent={handleAddStudent}
+            onDeleteStudent={handleDeleteStudent}
             onOpenImportMurid={(unitId) => {
+              if (!isSukokumLoggedIn) {
+                showToast('Sila log masuk sebagai SU Kokum untuk import murid.');
+                setActiveTab('login');
+                return;
+              }
               setTargetUnitForImport(unitId);
               setShowImportMurid(true);
-            }}
-            onOpenSenaraiMurid={(unit) => {
-              setActiveUnitForSenaraiMurid(unit);
             }}
           />
         )}
@@ -551,7 +660,15 @@ export default function App() {
             units={units}
             records={records}
             teachers={teachers}
-            onOpenImportGuru={() => setShowImportGuru(true)}
+            isSukokumLoggedIn={isSukokumLoggedIn}
+            onOpenImportGuru={() => {
+              if (!isSukokumLoggedIn) {
+                showToast('Sila log masuk sebagai SU Kokum untuk import guru.');
+                setActiveTab('login');
+                return;
+              }
+              setShowImportGuru(true);
+            }}
             onSelectUnit={(unitId) => {
               setTargetUnitFilter(unitId);
               setActiveTab('senarai');
@@ -568,8 +685,18 @@ export default function App() {
           <AnalisisDashboard
             records={records}
             units={units}
-            onOpenBukuLaporan={() => setShowBukuLaporan(true)}
+            students={students}
+            isSukokumLoggedIn={isSukokumLoggedIn}
+            onOpenBukuLaporan={() => {
+              if (!isSukokumLoggedIn) {
+                showToast('Sila log masuk sebagai SU Kokum untuk menjana Buku Laporan.');
+                setActiveTab('login');
+                return;
+              }
+              setShowBukuLaporan(true);
+            }}
             onSelectUnit={(unitId) => {
+              setSelectedUnitForSenarai(unitId);
               setActiveTab('senarai');
             }}
           />
@@ -600,6 +727,17 @@ export default function App() {
           />
         )}
 
+        {/* Tab 8: Log Masuk SU Kokum */}
+        {activeTab === 'login' && (
+          <LoginPage
+            isLoggedIn={isSukokumLoggedIn}
+            onLoginSuccess={handleLoginSuccess}
+            onLogout={handleLogout}
+            onNavigateLaporan={() => setActiveTab('laporan')}
+            onCancel={() => setActiveTab('laporan')}
+          />
+        )}
+
       </main>
 
       {/* MODAL 1: OPR Automatik (One Page Report) */}
@@ -610,8 +748,8 @@ export default function App() {
         />
       )}
 
-      {/* MODAL 2: Buku Laporan Tahunan Kokurikulum 2026 */}
-      {showBukuLaporan && (
+      {/* MODAL 2: Buku Laporan Tahunan Kokurikulum 2027 */}
+      {showBukuLaporan && isSukokumLoggedIn && (
         <BukuLaporanModal
           records={records}
           units={units}
@@ -620,12 +758,13 @@ export default function App() {
       )}
 
       {/* MODAL 3: Import Senarai Murid SMK Madai */}
-      {showImportMurid && (
+      {showImportMurid && isSukokumLoggedIn && (
         <ImportMuridModal
           units={units}
           selectedUnitId={targetUnitForImport}
           onClose={() => setShowImportMurid(false)}
           onImportStudents={handleImportStudents}
+          onImportMultiUnits={handleImportMultiUnits}
           onImportComplete={(unitId, count) => {
             // Callback after successful import
           }}
@@ -633,7 +772,7 @@ export default function App() {
       )}
 
       {/* MODAL 4: Import Senarai Guru Penasihat Kokurikulum */}
-      {showImportGuru && (
+      {showImportGuru && isSukokumLoggedIn && (
         <ImportGuruModal
           units={units}
           onClose={() => setShowImportGuru(false)}
@@ -646,10 +785,30 @@ export default function App() {
         <SenaraiMuridUnitModal
           unit={activeUnitForSenaraiMurid}
           students={students.filter((s) => s.unitId === activeUnitForSenaraiMurid.id)}
+          isSukokumLoggedIn={isSukokumLoggedIn}
           onClose={() => setActiveUnitForSenaraiMurid(null)}
-          onAddStudent={handleAddStudent}
-          onDeleteStudent={handleDeleteStudent}
+          onAddStudent={(newStudent) => {
+            if (!isSukokumLoggedIn) {
+              showToast('Sila log masuk sebagai SU Kokum untuk menambah murid.');
+              setActiveTab('login');
+              return;
+            }
+            handleAddStudent(newStudent);
+          }}
+          onDeleteStudent={(studentId) => {
+            if (!isSukokumLoggedIn) {
+              showToast('Sila log masuk sebagai SU Kokum untuk memadam murid.');
+              setActiveTab('login');
+              return;
+            }
+            handleDeleteStudent(studentId);
+          }}
           onOpenImportForUnit={(unitId) => {
+            if (!isSukokumLoggedIn) {
+              showToast('Sila log masuk sebagai SU Kokum untuk import murid.');
+              setActiveTab('login');
+              return;
+            }
             setTargetUnitForImport(unitId);
             setShowImportMurid(true);
           }}
@@ -660,7 +819,7 @@ export default function App() {
       <footer className="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 no-print">
         <div className="max-w-7xl mx-auto px-4 space-y-1">
           <p className="font-semibold text-slate-700">
-            MyKokum+ © 2026 — Sistem Pengurusan Kokurikulum SMK Madai
+            MyKokum+ © 2027 — Sistem Pengurusan Kokurikulum SMK Madai
           </p>
           <p className="text-slate-400 text-[11px]">
             Direka khas untuk Guru Penyelaras Unit & Setiausaha Kokurikulum SMK Madai

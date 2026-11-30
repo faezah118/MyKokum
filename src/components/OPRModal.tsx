@@ -31,7 +31,7 @@ export const OPRModal: React.FC<OPRModalProps> = ({ record, onClose }) => {
                 Penjana OPR Automatik (One Page Report)
               </h3>
               <p className="text-[11px] text-slate-400">
-                Format Rasmi Kokurikulum 2026 sedia cetak / muat turun PDF (Menggantikan Canva)
+                Format Rasmi Kokurikulum 2027 sedia cetak / muat turun PDF (Menggantikan Canva)
               </p>
             </div>
           </div>
@@ -68,9 +68,9 @@ export const OPRModal: React.FC<OPRModalProps> = ({ record, onClose }) => {
             <div>
               <div className="border-b-2 border-slate-900 pb-3 text-center relative">
                 <div className="flex items-center justify-center gap-3">
-                  {/* Jata Malaysia / Logo Mock */}
-                  <div className="w-12 h-12 rounded-lg bg-blue-900 text-white flex items-center justify-center font-black text-xl border border-amber-400 shrink-0">
-                    KPM
+                  {/* Logo Sekolah Rasmi SMK Madai */}
+                  <div className="w-14 h-14 rounded-lg bg-white p-0.5 flex items-center justify-center border border-slate-300 shrink-0">
+                    <img src="/logo_smkm.png" alt="Logo SMK Madai" className="w-full h-full object-contain" />
                   </div>
                   <div>
                     <h4 className="text-[11px] uppercase tracking-widest font-bold text-slate-700">
@@ -80,7 +80,7 @@ export const OPRModal: React.FC<OPRModalProps> = ({ record, onClose }) => {
                       SEKOLAH MENENGAH KEBANGSAAN MADAI (SMK MADAI)
                     </h2>
                     <p className="text-[10px] font-semibold text-blue-800 tracking-wider uppercase">
-                      UNIT KOKURIKULUM SESI PERSEKOLAHAN 2026
+                      UNIT KOKURIKULUM SESI PERSEKOLAHAN 2027
                     </p>
                   </div>
                 </div>
@@ -234,7 +234,7 @@ export const OPRModal: React.FC<OPRModalProps> = ({ record, onClose }) => {
                   <p className="text-[10px] text-slate-600 mt-0.5">
                     Penolong Kanan Kokurikulum, SMK Madai
                   </p>
-                  <p className="text-[9px] text-slate-500">Tarikh Pengesahan: 2026-09-21</p>
+                  <p className="text-[9px] text-slate-500">Tarikh Pengesahan: 2027-09-21</p>
                 </div>
               </div>
             </div>

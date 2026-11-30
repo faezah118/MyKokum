@@ -1,5 +1,15 @@
 import React from 'react';
-import { PlusCircle, FileText, List, Search, BarChart3, CalendarDays, GraduationCap } from 'lucide-react';
+import { 
+  PlusCircle, 
+  FileText, 
+  Users, 
+  Search, 
+  BarChart3, 
+  CalendarDays, 
+  GraduationCap,
+  Lock,
+  ShieldCheck
+} from 'lucide-react';
 import { ActiveTab } from '../types';
 
 interface NavigationProps {
@@ -7,6 +17,7 @@ interface NavigationProps {
   setActiveTab: (tab: ActiveTab) => void;
   recordCount: number;
   unitCount: number;
+  isSukokumLoggedIn?: boolean;
 }
 
 export const Navigation: React.FC<NavigationProps> = ({
@@ -14,6 +25,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   setActiveTab,
   recordCount,
   unitCount,
+  isSukokumLoggedIn = false,
 }) => {
   const navItems = [
     {
@@ -33,10 +45,10 @@ export const Navigation: React.FC<NavigationProps> = ({
     },
     {
       id: 'senarai' as ActiveTab,
-      label: 'Senarai Unit',
-      sublabel: 'Unit Kokurikulum',
-      icon: List,
-      badge: unitCount,
+      label: 'Senarai Murid',
+      sublabel: 'Mengikut Unit Kokurikulum',
+      icon: Users,
+      badge: null,
     },
     {
       id: 'guru' as ActiveTab,
@@ -50,14 +62,14 @@ export const Navigation: React.FC<NavigationProps> = ({
       label: 'Analisis SU Kokum',
       sublabel: 'Papan Pemuka Data',
       icon: BarChart3,
-      badge: '2026',
+      badge: '2027',
     },
     {
       id: 'takwim' as ActiveTab,
       label: 'Takwim',
       sublabel: 'Carta Gantt Perjumpaan',
       icon: CalendarDays,
-      badge: '2026',
+      badge: '2027',
     },
     {
       id: 'carian' as ActiveTab,
@@ -65,6 +77,14 @@ export const Navigation: React.FC<NavigationProps> = ({
       sublabel: 'Carian Pantas Rekod',
       icon: Search,
       badge: null,
+    },
+    {
+      id: 'login' as ActiveTab,
+      label: isSukokumLoggedIn ? 'SU Kokum' : 'Log Masuk',
+      sublabel: isSukokumLoggedIn ? 'Sesi Aktif' : 'Portal SU Kokum',
+      icon: isSukokumLoggedIn ? ShieldCheck : Lock,
+      badge: isSukokumLoggedIn ? 'Aktif' : null,
+      isAuth: true,
     },
   ];
 

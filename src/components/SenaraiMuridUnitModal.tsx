@@ -18,6 +18,7 @@ import { UnitKokurikulum, MuridUnit } from '../types';
 interface SenaraiMuridUnitModalProps {
   unit: UnitKokurikulum;
   students: MuridUnit[];
+  isSukokumLoggedIn?: boolean;
   onClose: () => void;
   onAddStudent: (student: MuridUnit) => void;
   onDeleteStudent: (studentId: string) => void;
@@ -27,6 +28,7 @@ interface SenaraiMuridUnitModalProps {
 export const SenaraiMuridUnitModal: React.FC<SenaraiMuridUnitModalProps> = ({
   unit,
   students,
+  isSukokumLoggedIn = false,
   onClose,
   onAddStudent,
   onDeleteStudent,
@@ -139,18 +141,20 @@ export const SenaraiMuridUnitModal: React.FC<SenaraiMuridUnitModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenImportForUnit(unit.id);
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs"
-              title="Import senarai murid dari fail atau Excel"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Import Murid</span>
-            </button>
+            {isSukokumLoggedIn && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenImportForUnit(unit.id);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs"
+                title="Import senarai murid dari fail atau Excel"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Import Murid</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -165,7 +169,7 @@ export const SenaraiMuridUnitModal: React.FC<SenaraiMuridUnitModalProps> = ({
         <div className="hidden print:block p-8 text-slate-900">
           <div className="text-center border-b-2 border-slate-900 pb-3 mb-4">
             <h2 className="text-lg font-black uppercase">SMK MADAI, SABAH</h2>
-            <h3 className="text-sm font-bold uppercase">SENARAI AHLI & BORANG KEHADIRAN KOKURIKULUM 2026</h3>
+            <h3 className="text-sm font-bold uppercase">SENARAI AHLI & BORANG KEHADIRAN KOKURIKULUM 2027</h3>
             <p className="text-xs font-semibold text-slate-700">
               UNIT: {unit.nama.toUpperCase()} ({unit.kategori.toUpperCase()}) | GURU PENYELARAS: {unit.guruPenyelaras.toUpperCase()}
             </p>
@@ -230,14 +234,16 @@ export const SenaraiMuridUnitModal: React.FC<SenaraiMuridUnitModalProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowAddForm(!showAddForm)}
-                className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold flex items-center gap-1.5 transition-colors shadow-xs"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Tambah Murid</span>
-              </button>
+              {isSukokumLoggedIn && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddForm(!showAddForm)}
+                  className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Tambah Murid</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -263,7 +269,7 @@ export const SenaraiMuridUnitModal: React.FC<SenaraiMuridUnitModalProps> = ({
           </div>
 
           {/* Manual Add Inline Form */}
-          {showAddForm && (
+          {isSukokumLoggedIn && showAddForm && (
             <form onSubmit={handleManualAdd} className="p-4 bg-blue-50/70 border border-blue-200 rounded-xl space-y-3 animate-fadeIn">
               <div className="flex items-center justify-between pb-2 border-b border-blue-200">
                 <h4 className="font-bold text-blue-900 text-xs">
@@ -377,7 +383,7 @@ export const SenaraiMuridUnitModal: React.FC<SenaraiMuridUnitModalProps> = ({
                     <th className="p-2.5">Tingkatan / Kelas</th>
                     <th className="p-2.5">Jantina</th>
                     <th className="p-2.5">Jawatan</th>
-                    <th className="p-2.5 w-16 text-center">Tindakan</th>
+                    {isSukokumLoggedIn && <th className="p-2.5 w-16 text-center">Tindakan</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -386,6 +392,25 @@ export const SenaraiMuridUnitModal: React.FC<SenaraiMuridUnitModalProps> = ({
                       <td className="p-2.5 text-center text-slate-400 font-mono">{idx + 1}</td>
                       <td className="p-2.5">
                         <div className="font-bold text-slate-900">{s.namaMurid}</div>
+                        {(s.kelabPersatuan || s.unitBeruniform || s.sukanPermainan) && (
+                          <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-slate-500 mt-0.5 font-medium">
+                            {s.kelabPersatuan && unit.kategori !== 'Kelab & Persatuan' && (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                Kelab: {s.kelabPersatuan}
+                              </span>
+                            )}
+                            {s.unitBeruniform && unit.kategori !== 'Unit Beruniform' && (
+                              <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
+                                Uniform: {s.unitBeruniform}
+                              </span>
+                            )}
+                            {s.sukanPermainan && unit.kategori !== 'Sukan & Permainan' && (
+                              <span className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200">
+                                Sukan: {s.sukanPermainan}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="p-2.5 text-slate-600 font-mono">{s.noKp || '-'}</td>
                       <td className="p-2.5">
@@ -407,16 +432,18 @@ export const SenaraiMuridUnitModal: React.FC<SenaraiMuridUnitModalProps> = ({
                           {s.jawatan || 'Ahli Aktif'}
                         </span>
                       </td>
-                      <td className="p-2.5 text-center">
-                        <button
-                          type="button"
-                          onClick={() => onDeleteStudent(s.id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
-                          title="Padam rekod murid ini"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </td>
+                      {isSukokumLoggedIn && (
+                        <td className="p-2.5 text-center">
+                          <button
+                            type="button"
+                            onClick={() => onDeleteStudent(s.id)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
+                            title="Padam rekod murid ini"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
