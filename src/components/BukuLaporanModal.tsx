@@ -1,19 +1,24 @@
 import React from 'react';
-import { X, Printer, BookOpen, Award, CheckCircle, FileText, Download } from 'lucide-react';
-import { RekodKokurikulum, UnitKokurikulum } from '../types';
-import { formatTarikhMY } from '../utils/storage';
+import { X, Printer, BookOpen, Award } from 'lucide-react';
+import { RekodKokurikulum, UnitKokurikulum, SystemSettings } from '../types';
+import { formatTarikhMY, DEFAULT_SYSTEM_SETTINGS } from '../utils/storage';
 
 interface BukuLaporanModalProps {
   records: RekodKokurikulum[];
   units: UnitKokurikulum[];
+  systemSettings?: SystemSettings;
   onClose: () => void;
 }
 
 export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
   records,
   units,
+  systemSettings = DEFAULT_SYSTEM_SETTINGS,
   onClose,
 }) => {
+  const schoolName = systemSettings.namaSekolah || 'SMK Madai';
+  const systemName = systemSettings.namaSistem || 'MyKokum+';
+  const activeLogo = systemSettings.logoUrl || '/logo_smkm.png';
   const handlePrint = () => {
     window.print();
   };
@@ -73,14 +78,14 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
             {/* 1. MUKA HADAPAN (COVER PAGE) */}
             <div className="min-h-[250mm] flex flex-col justify-between items-center text-center border-4 border-double border-slate-800 p-8 rounded-xs page-break">
               <div>
-                <div className="w-24 h-24 mx-auto rounded-2xl bg-white p-1.5 flex items-center justify-center border border-slate-300 shadow-md">
-                  <img src="/logo_smkm.png" alt="Logo SMK Madai" className="w-full h-full object-contain" />
+                <div className="w-24 h-24 mx-auto rounded-2xl bg-white p-1.5 flex items-center justify-center border border-slate-300 shadow-md overflow-hidden">
+                  <img src={activeLogo} alt={`Logo ${schoolName}`} className="w-full h-full object-contain" />
                 </div>
                 <h4 className="text-xs font-bold uppercase tracking-widest text-slate-600 mt-4">
                   KEMENTERIAN PENDIDIKAN MALAYSIA
                 </h4>
                 <h3 className="text-sm font-black uppercase text-slate-800 mt-1">
-                  SEKOLAH MENENGAH KEBANGSAAN MADAI (SMK MADAI)
+                  {schoolName}
                 </h3>
               </div>
 
@@ -92,19 +97,19 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
                   BUKU LAPORAN TAHUNAN KOKURIKULUM
                 </h1>
                 <h2 className="text-xl sm:text-2xl font-bold text-blue-900">
-                  SESI PERSEKOLAHAN 2027
+                  {systemSettings.sesiLabel || 'SESI PERSEKOLAHAN 2027'}
                 </h2>
                 <div className="w-24 h-1 bg-amber-500 mx-auto"></div>
-                <p className="text-base font-semibold text-slate-700">
-                  SEKOLAH MENENGAH KEBANGSAAN MADAI
+                <p className="text-base font-semibold text-slate-700 uppercase">
+                  {schoolName}
                 </p>
               </div>
 
               <div className="border-t border-slate-300 pt-6 w-full text-xs text-slate-600 space-y-1">
-                <p><strong>Disediakan Oleh:</strong> Setiausaha Kokurikulum & Guru-guru Penyelaras Unit SMK Madai</p>
-                <p><strong>Disahkan Oleh:</strong> Pengetua & Penolong Kanan Kokurikulum SMK Madai</p>
-                <p><strong>Platform Penjanaan:</strong> MyKokum+ (Sistem Berpusat Kokurikulum 2027)</p>
-                <p className="text-[10px] text-slate-400">Dicetak pada: 2027-09-21</p>
+                <p><strong>Disediakan Oleh:</strong> Setiausaha Kokurikulum & Guru-guru Penyelaras Unit {schoolName}</p>
+                <p><strong>Disahkan Oleh:</strong> Pengetua & Penolong Kanan Kokurikulum {schoolName}</p>
+                <p><strong>Platform Penjanaan:</strong> {systemName} (Sistem Berpusat Kokurikulum)</p>
+                <p className="text-[10px] text-slate-400">Dicetak pada: {new Date().toISOString().split('T')[0]}</p>
               </div>
             </div>
 
@@ -114,7 +119,7 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
                 <h3 className="text-lg font-black uppercase text-slate-900">
                   1. RINGKASAN EKSEKUTIF KOKURIKULUM 2027
                 </h3>
-                <span className="text-xs font-bold text-blue-900">SMK Madai</span>
+                <span className="text-xs font-bold text-blue-900">{schoolName}</span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
@@ -140,10 +145,10 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
 
               <div className="text-xs leading-relaxed space-y-3 text-slate-800">
                 <p>
-                  Sepanjang sesi persekolahan 2027, pelaksanaan aktiviti kokurikulum di <strong>SMK Madai</strong> telah berjalan dengan lancar mengikut jadual yang ditetapkan oleh Unit Kokurikulum. Sebanyak <strong>{units.length} unit</strong> di bawah tiga komponen utama—Sukan & Permainan, Kelab & Persatuan, serta Pasukan Badan Beruniform—telah aktif menjalankan perjumpaan mingguan, kursus kepimpinan, dan menyertai pelbagai kejohanan luar.
+                  Sepanjang sesi persekolahan ini, pelaksanaan aktiviti kokurikulum di <strong>{schoolName}</strong> telah berjalan dengan lancar mengikut jadual yang ditetapkan oleh Unit Kokurikulum. Sebanyak <strong>{units.length} unit</strong> di bawah tiga komponen utama—Sukan & Permainan, Kelab & Persatuan, serta Pasukan Badan Beruniform—telah aktif menjalankan perjumpaan mingguan, kursus kepimpinan, dan menyertai pelbagai kejohanan luar.
                 </p>
                 <p>
-                  Penggunaan platform digital <strong>MyKokum+</strong> telah membolehkan data perjumpaan direkodkan secara langsung sejurus aktiviti tamat. Ini memudahkan pemantauan kehadiran murid, penjanaan One Page Report (OPR) standard, dan pengesahan pencapaian oleh pihak pentadbir.
+                  Penggunaan platform digital <strong>{systemName}</strong> telah membolehkan data perjumpaan direkodkan secara langsung sejurus aktiviti tamat. Ini memudahkan pemantauan kehadiran murid, penjanaan One Page Report (OPR) standard, dan pengesahan pencapaian oleh pihak pentadbir.
                 </p>
               </div>
 
@@ -250,11 +255,11 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
               </table>
 
               <div className="pt-8 border-t-2 border-slate-800 text-center text-xs text-slate-500">
-                <p className="font-semibold text-slate-700">
-                  BUKU LAPORAN TAHUNAN KOKURIKULUM 2027 - SMK MADAI
+                <p className="font-semibold text-slate-700 uppercase">
+                  BUKU LAPORAN TAHUNAN KOKURIKULUM - {schoolName}
                 </p>
                 <p className="text-[10px] mt-0.5">
-                  Dijana secara automatik melalui sistem MyKokum+ | Hak Cipta Terpelihara Kementerian Pendidikan Malaysia
+                  Dijana secara automatik melalui sistem {systemName} | Hak Cipta Terpelihara Kementerian Pendidikan Malaysia
                 </p>
               </div>
             </div>

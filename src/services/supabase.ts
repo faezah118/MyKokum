@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { RekodKokurikulum, UnitKokurikulum, MuridUnit, GuruKokurikulumItem } from '../types';
+import { RekodKokurikulum, UnitKokurikulum, MuridUnit, GuruKokurikulumItem, SystemSettings } from '../types';
 
 // Konfigurasi Supabase projek faezah118 (MyKokum SMK Madai)
 const DEFAULT_SUPABASE_URL = 'https://tyidfdplrirkfpjmnjoz.supabase.co';
@@ -821,4 +821,143 @@ export const uploadImageToSupabaseStorage = async (
     return { success: false, url: '', error: msg };
   }
 };
+
+// ============================================================
+// PENGURUSAN TETAPAN SISTEM (NAMA SISTEM & LOGO RASMI)
+// ============================================================
+const SYSTEM_SETTINGS_STORAGE_PATH = 'branding/system_settings.json';
+
+export const uploadSystemLogoToSupabase = async (
+  file: File
+): Promise<{ success: boolean; url: string; error?: string }> => {
+  try {
+    const timestamp = Date.now();
+    const extension = (file.name.split('.').pop() || 'png').toLowerCase();
+    const filePath = `branding/logo_sistem_${timestamp}.${extension}`;
+
+    const { data, error } = await supabase.storage
+      .from(SUPABASE_STORAGE_BUCKET)
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        upsert: true,
+        contentType: file.type || 'image/png',
+      });
+
+    if (error) {
+      console.warn('Ralat muat naik logo ke Supabase Storage:', error.message);
+      return { success: false, url: '', error: error.message };
+    }
+
+    const { data: publicUrlData } = supabase.storage
+      .from(SUPABASE_STORAGE_BUCKET)
+      .getPublicUrl(data.path);
+
+    if (!publicUrlData || !publicUrlData.publicUrl) {
+      return { success: false, url: '', error: 'Gagal menjana URL awam logo.' };
+    }
+
+    return { success: true, url: publicUrlData.publicUrl };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { success: false, url: '', error: msg };
+  }
+};
+
+export const fetchSystemSettingsFromSupabase = async (): Promise<SystemSettings | null> => {
+  // 1. Cuba baca daripada jadual 'system_settings' jika wujud
+  try {
+    const { data, error } = await supabase
+      .from('system_settings')
+      .select('*')
+      .eq('id', 'global')
+      .maybeSingle();
+
+    if (!error && data) {
+      return {
+        namaSistem: data.nama_sistem || 'MyKokum+',
+        namaSekolah: data.nama_sekolah || 'SMK Madai',
+        sesiLabel: data.sesi_label || 'Sesi 2027',
+        sloganSistem: data.slogan_sistem || 'Sistem Berpusat Kokurikulum SMK Madai • Rekod Aktiviti, OPR & Senarai Murid',
+        logoUrl: data.logo_url || '',
+        updatedAt: data.updated_at || data.created_at,
+      };
+    }
+  } catch {
+    // Abaikan jika jadual system_settings belum dicipta
+  }
+
+  // 2. Fallback: baca fail JSON dari bucket gambarpic (branding/system_settings.json)
+  try {
+    const { data: publicUrlData } = supabase.storage
+      .from(SUPABASE_STORAGE_BUCKET)
+      .getPublicUrl(SYSTEM_SETTINGS_STORAGE_PATH);
+
+    if (publicUrlData?.publicUrl) {
+      const response = await fetch(`${publicUrlData.publicUrl}?t=${Date.now()}`, {
+        cache: 'no-store',
+      });
+      if (response.ok) {
+        const json = await response.json();
+        if (json && typeof json === 'object' && json.namaSistem) {
+          return {
+            namaSistem: json.namaSistem || 'MyKokum+',
+            namaSekolah: json.namaSekolah || 'SMK Madai',
+            sesiLabel: json.sesiLabel || 'Sesi 2027',
+            sloganSistem: json.sloganSistem || 'Sistem Berpusat Kokurikulum SMK Madai • Rekod Aktiviti, OPR & Senarai Murid',
+            logoUrl: json.logoUrl || '',
+            updatedAt: json.updatedAt,
+          };
+        }
+      }
+    }
+  } catch {
+    // Abaikan jika fail JSON belum wujud
+  }
+
+  return null;
+};
+
+export const syncSystemSettingsToSupabase = async (settings: SystemSettings): Promise<boolean> => {
+  let savedAny = false;
+
+  // 1. Cuba simpan ke jadual 'system_settings'
+  try {
+    const { error } = await supabase.from('system_settings').upsert({
+      id: 'global',
+      nama_sistem: settings.namaSistem,
+      nama_sekolah: settings.namaSekolah,
+      sesi_label: settings.sesiLabel,
+      slogan_sistem: settings.sloganSistem,
+      logo_url: settings.logoUrl,
+      updated_at: settings.updatedAt || new Date().toISOString(),
+    });
+    if (!error) {
+      savedAny = true;
+    }
+  } catch {
+    // Abaikan jika jadual belum dicipta
+  }
+
+  // 2. Simpan juga ke bucket 'gambarpic' supaya berfungsi secara cloud tanpa migrasi jadual
+  try {
+    const jsonBlob = new Blob([JSON.stringify(settings, null, 2)], {
+      type: 'application/json',
+    });
+    const { error } = await supabase.storage
+      .from(SUPABASE_STORAGE_BUCKET)
+      .upload(SYSTEM_SETTINGS_STORAGE_PATH, jsonBlob, {
+        cacheControl: '0',
+        upsert: true,
+        contentType: 'application/json',
+      });
+    if (!error) {
+      savedAny = true;
+    }
+  } catch (err) {
+    console.warn('Ralat menyimpan tetapan sistem ke Supabase Storage:', err);
+  }
+
+  return savedAny;
+};
+
 

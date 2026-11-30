@@ -1,15 +1,22 @@
 import React from 'react';
-import { Printer, X, Download, FileText, CheckCircle, Calendar, MapPin, Users, Award } from 'lucide-react';
-import { RekodKokurikulum } from '../types';
-import { formatTarikhMY } from '../utils/storage';
+import { Printer, X, FileText, CheckCircle, Award } from 'lucide-react';
+import { RekodKokurikulum, SystemSettings } from '../types';
+import { formatTarikhMY, DEFAULT_SYSTEM_SETTINGS } from '../utils/storage';
 
 interface OPRModalProps {
   record: RekodKokurikulum | null;
+  systemSettings?: SystemSettings;
   onClose: () => void;
 }
 
-export const OPRModal: React.FC<OPRModalProps> = ({ record, onClose }) => {
+export const OPRModal: React.FC<OPRModalProps> = ({
+  record,
+  systemSettings = DEFAULT_SYSTEM_SETTINGS,
+  onClose,
+}) => {
   if (!record) return null;
+  const schoolName = systemSettings.namaSekolah || 'SMK Madai';
+  const activeLogo = systemSettings.logoUrl || '/logo_smkm.png';
 
   const handlePrint = () => {
     window.print();
@@ -68,19 +75,19 @@ export const OPRModal: React.FC<OPRModalProps> = ({ record, onClose }) => {
             <div>
               <div className="border-b-2 border-slate-900 pb-3 text-center relative">
                 <div className="flex items-center justify-center gap-3">
-                  {/* Logo Sekolah Rasmi SMK Madai */}
-                  <div className="w-14 h-14 rounded-lg bg-white p-0.5 flex items-center justify-center border border-slate-300 shrink-0">
-                    <img src="/logo_smkm.png" alt="Logo SMK Madai" className="w-full h-full object-contain" />
+                  {/* Logo Sekolah Rasmi */}
+                  <div className="w-14 h-14 rounded-lg bg-white p-0.5 flex items-center justify-center border border-slate-300 shrink-0 overflow-hidden">
+                    <img src={activeLogo} alt={`Logo ${schoolName}`} className="w-full h-full object-contain" />
                   </div>
                   <div>
                     <h4 className="text-[11px] uppercase tracking-widest font-bold text-slate-700">
                       KEMENTERIAN PENDIDIKAN MALAYSIA
                     </h4>
                     <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900 uppercase">
-                      SEKOLAH MENENGAH KEBANGSAAN MADAI (SMK MADAI)
+                      {schoolName}
                     </h2>
                     <p className="text-[10px] font-semibold text-blue-800 tracking-wider uppercase">
-                      UNIT KOKURIKULUM SESI PERSEKOLAHAN 2027
+                      UNIT KOKURIKULUM {systemSettings.sesiLabel || 'SESI PERSEKOLAHAN 2027'}
                     </p>
                   </div>
                 </div>
@@ -232,7 +239,7 @@ export const OPRModal: React.FC<OPRModalProps> = ({ record, onClose }) => {
                     (HJ. RAZALI BIN MAHMUD)
                   </p>
                   <p className="text-[10px] text-slate-600 mt-0.5">
-                    Penolong Kanan Kokurikulum, SMK Madai
+                    Penolong Kanan Kokurikulum, {schoolName}
                   </p>
                   <p className="text-[9px] text-slate-500">Tarikh Pengesahan: 2027-09-21</p>
                 </div>

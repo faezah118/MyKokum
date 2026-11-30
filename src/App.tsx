@@ -21,13 +21,18 @@ import {
   ActiveTab, 
   StatusLaporan,
   MuridUnit,
-  GuruKokurikulumItem
+  GuruKokurikulumItem,
+  SystemSettings
 } from './types';
 import { 
   getStoredUnits, 
   getStoredRecords, 
   getStoredStudents,
   getStoredTeachers,
+  getStoredSystemSettings,
+  saveStoredSystemSettings,
+  resetStoredSystemSettings,
+  DEFAULT_SYSTEM_SETTINGS,
   saveStoredRecords,
   saveStoredStudents,
   saveStoredUnits,
@@ -48,6 +53,8 @@ import {
   fetchStudentsFromSupabase, 
   fetchUnitsFromSupabase,
   fetchTeachersFromSupabase,
+  fetchSystemSettingsFromSupabase,
+  syncSystemSettingsToSupabase,
   syncRecordToSupabase, 
   deleteRecordFromSupabase,
   syncStudentToSupabase,
@@ -65,6 +72,7 @@ export default function App() {
   const [records, setRecords] = useState<RekodKokurikulum[]>([]);
   const [students, setStudents] = useState<MuridUnit[]>([]);
   const [teachers, setTeachers] = useState<GuruKokurikulumItem[]>([]);
+  const [systemSettings, setSystemSettings] = useState<SystemSettings>(() => getStoredSystemSettings());
   const [activeTab, setActiveTab] = useState<ActiveTab>('laporan');
   const [userRole, setUserRole] = useState<'penyelaras' | 'setiausaha'>('penyelaras');
   const [isSukokumLoggedIn, setIsSukokumLoggedIn] = useState<boolean>(() => {
@@ -129,12 +137,18 @@ export default function App() {
     // Ambil data sahih dari Supabase Database (Hanya paparkan rekod dari database)
     const loadFromCloud = async () => {
       try {
-        const [cloudRecords, cloudStudents, cloudUnits, cloudTeachers] = await Promise.all([
+        const [cloudRecords, cloudStudents, cloudUnits, cloudTeachers, cloudSettings] = await Promise.all([
           fetchRecordsFromSupabase(),
           fetchStudentsFromSupabase(),
           fetchUnitsFromSupabase(),
           fetchTeachersFromSupabase(),
+          fetchSystemSettingsFromSupabase(),
         ]);
+
+        if (cloudSettings) {
+          setSystemSettings(cloudSettings);
+          saveStoredSystemSettings(cloudSettings);
+        }
 
         if (cloudUnits && cloudUnits.length >= 30) {
           setUnits(cloudUnits);
@@ -190,6 +204,37 @@ export default function App() {
 
     loadFromCloud();
   }, []);
+
+  // Kemaskini tajuk halaman & favicon mengikut tetapan nama sistem dan logo
+  useEffect(() => {
+    const sysName = systemSettings.namaSistem || DEFAULT_SYSTEM_SETTINGS.namaSistem;
+    const schName = systemSettings.namaSekolah || DEFAULT_SYSTEM_SETTINGS.namaSekolah;
+    const sesi = systemSettings.sesiLabel || '';
+    document.title = `${sysName} | Pengurusan Kokurikulum ${schName}${sesi ? ` (${sesi})` : ''}`;
+
+    const faviconLink = document.querySelector<HTMLLinkElement>("link[rel='icon']");
+    if (faviconLink) {
+      faviconLink.href = systemSettings.logoUrl || '/logo_smkm.png';
+    }
+  }, [systemSettings]);
+
+  const handleSaveSystemSettings = async (newSettings: SystemSettings) => {
+    const saved = saveStoredSystemSettings(newSettings);
+    setSystemSettings(saved);
+    const synced = await syncSystemSettingsToSupabase(saved);
+    if (synced) {
+      showToast(`Tetapan "${saved.namaSistem}" berjaya disimpan dan disegerakkan ke Supabase.`);
+    } else {
+      showToast(`Tetapan "${saved.namaSistem}" berjaya disimpan.`);
+    }
+  };
+
+  const handleResetSystemSettings = async () => {
+    const resetVal = resetStoredSystemSettings();
+    setSystemSettings(resetVal);
+    await syncSystemSettingsToSupabase(resetVal);
+    showToast('Logo dan nama sistem ditetapkan semula ke tetapan asal.');
+  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -522,12 +567,14 @@ export default function App() {
         </div>
       )}
 
-      {/* Header Aplikasi (SMK Madai) */}
+      {/* Header Aplikasi */}
       <Header
         records={records}
         units={units}
+        systemSettings={systemSettings}
         isSukokumLoggedIn={isSukokumLoggedIn}
         onOpenLogin={() => setActiveTab('login')}
+        onOpenSettings={() => setActiveTab('login')}
         onLogout={handleLogout}
         onOpenBukuLaporan={() => {
           if (!isSukokumLoggedIn) {
@@ -727,10 +774,13 @@ export default function App() {
           />
         )}
 
-        {/* Tab 8: Log Masuk SU Kokum */}
+        {/* Tab 8: Log Masuk & Tetapan Akaun SU Kokum */}
         {activeTab === 'login' && (
           <LoginPage
             isLoggedIn={isSukokumLoggedIn}
+            systemSettings={systemSettings}
+            onSaveSystemSettings={handleSaveSystemSettings}
+            onResetSystemSettings={handleResetSystemSettings}
             onLoginSuccess={handleLoginSuccess}
             onLogout={handleLogout}
             onNavigateLaporan={() => setActiveTab('laporan')}
@@ -744,6 +794,7 @@ export default function App() {
       {activeOPRRecord && (
         <OPRModal
           record={activeOPRRecord}
+          systemSettings={systemSettings}
           onClose={() => setActiveOPRRecord(null)}
         />
       )}
@@ -753,6 +804,7 @@ export default function App() {
         <BukuLaporanModal
           records={records}
           units={units}
+          systemSettings={systemSettings}
           onClose={() => setShowBukuLaporan(false)}
         />
       )}
@@ -819,10 +871,10 @@ export default function App() {
       <footer className="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 no-print">
         <div className="max-w-7xl mx-auto px-4 space-y-1">
           <p className="font-semibold text-slate-700">
-            MyKokum+ © 2027 — Sistem Pengurusan Kokurikulum SMK Madai
+            {systemSettings.namaSistem || 'MyKokum+'} © 2027 — Sistem Pengurusan Kokurikulum {systemSettings.namaSekolah || 'SMK Madai'}
           </p>
           <p className="text-slate-400 text-[11px]">
-            Direka khas untuk Guru Penyelaras Unit & Setiausaha Kokurikulum SMK Madai
+            Direka khas untuk Guru Penyelaras Unit & Setiausaha Kokurikulum {systemSettings.namaSekolah || 'SMK Madai'}
           </p>
         </div>
       </footer>

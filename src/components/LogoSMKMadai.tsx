@@ -5,12 +5,14 @@ interface LogoSMKMadaiProps {
   className?: string;
   size?: number | string;
   alt?: string;
+  src?: string;
 }
 
 export const LogoSMKMadai: React.FC<LogoSMKMadaiProps> = ({
   className = 'w-full h-full object-contain',
   size,
-  alt = 'Lencana Rasmi SMK Madai Kunak Sabah',
+  alt = 'Logo Rasmi Sekolah',
+  src,
 }) => {
   const style = size
     ? {
@@ -21,7 +23,7 @@ export const LogoSMKMadai: React.FC<LogoSMKMadaiProps> = ({
 
   return (
     <img
-      src={logoSmkMadai || '/logo_smkm.png'}
+      src={src || logoSmkMadai || '/logo_smkm.png'}
       alt={alt}
       style={style}
       className={className}

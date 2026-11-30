@@ -1,4 +1,4 @@
-import { UnitKokurikulum, RekodKokurikulum, StatusLaporan, MuridUnit, GuruKokurikulumItem } from '../types';
+import { UnitKokurikulum, RekodKokurikulum, StatusLaporan, MuridUnit, GuruKokurikulumItem, SystemSettings } from '../types';
 import { INITIAL_UNITS, INITIAL_RECORDS, INITIAL_STUDENTS } from '../data/initialData';
 
 const STORAGE_KEYS = {
@@ -6,7 +6,59 @@ const STORAGE_KEYS = {
   RECORDS: 'mykokum_records_from_database_v4',
   STUDENTS: 'mykokum_students_smk_madai_2026_v3',
   TEACHERS: 'mykokum_teachers_from_supabase_v2',
+  SYSTEM_SETTINGS: 'mykokum_system_settings_v1',
   INITIALIZED_V3: 'mykokum_init_smk_madai_v3',
+};
+
+export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
+  namaSistem: 'MyKokum+',
+  namaSekolah: 'SMK Madai',
+  sesiLabel: 'Sesi 2027',
+  sloganSistem: 'Sistem Berpusat Kokurikulum SMK Madai • Rekod Aktiviti, OPR & Senarai Murid',
+  logoUrl: '',
+};
+
+export const getStoredSystemSettings = (): SystemSettings => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.SYSTEM_SETTINGS);
+    if (!raw) return DEFAULT_SYSTEM_SETTINGS;
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_SYSTEM_SETTINGS,
+      ...parsed,
+    };
+  } catch (err) {
+    console.error('Ralat membaca tetapan sistem dari localStorage:', err);
+    return DEFAULT_SYSTEM_SETTINGS;
+  }
+};
+
+export const saveStoredSystemSettings = (settings: SystemSettings): SystemSettings => {
+  const merged: SystemSettings = {
+    ...DEFAULT_SYSTEM_SETTINGS,
+    ...settings,
+    namaSistem: settings.namaSistem?.trim() || DEFAULT_SYSTEM_SETTINGS.namaSistem,
+    namaSekolah: settings.namaSekolah?.trim() || DEFAULT_SYSTEM_SETTINGS.namaSekolah,
+    sesiLabel: settings.sesiLabel?.trim() || DEFAULT_SYSTEM_SETTINGS.sesiLabel,
+    sloganSistem: settings.sloganSistem?.trim() || DEFAULT_SYSTEM_SETTINGS.sloganSistem,
+    logoUrl: settings.logoUrl?.trim() || '',
+    updatedAt: new Date().toISOString(),
+  };
+  try {
+    localStorage.setItem(STORAGE_KEYS.SYSTEM_SETTINGS, JSON.stringify(merged));
+  } catch (err) {
+    console.error('Ralat menyimpan tetapan sistem ke localStorage:', err);
+  }
+  return merged;
+};
+
+export const resetStoredSystemSettings = (): SystemSettings => {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.SYSTEM_SETTINGS);
+  } catch (err) {
+    console.error('Ralat set semula tetapan sistem:', err);
+  }
+  return { ...DEFAULT_SYSTEM_SETTINGS };
 };
 
 // ==========================================

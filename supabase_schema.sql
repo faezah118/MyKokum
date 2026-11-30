@@ -108,3 +108,19 @@ CREATE POLICY "Public Upload gambarpic" ON storage.objects FOR INSERT WITH CHECK
 DROP POLICY IF EXISTS "Public Update gambarpic" ON storage.objects;
 CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE USING (bucket_id = 'gambarpic');
 
+-- 7. Jadual Tetapan Sistem (Logo & Nama Sistem)
+CREATE TABLE IF NOT EXISTS system_settings (
+  id TEXT PRIMARY KEY,
+  nama_sistem TEXT NOT NULL DEFAULT 'MyKokum+',
+  nama_sekolah TEXT NOT NULL DEFAULT 'SMK Madai',
+  sesi_label TEXT NOT NULL DEFAULT 'Sesi 2027',
+  slogan_sistem TEXT,
+  logo_url TEXT,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE system_settings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Akses Penuh System Settings" ON system_settings;
+CREATE POLICY "Akses Penuh System Settings" ON system_settings FOR ALL USING (true) WITH CHECK (true);
+
+

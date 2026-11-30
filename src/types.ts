@@ -103,3 +103,13 @@ export interface RekodKokurikulum {
 }
 
 export type ActiveTab = 'tambah' | 'laporan' | 'senarai' | 'guru' | 'analisis' | 'takwim' | 'carian' | 'login';
+
+export interface SystemSettings {
+  namaSistem: string;
+  namaSekolah: string;
+  sesiLabel: string;
+  sloganSistem: string;
+  logoUrl: string;
+  updatedAt?: string;
+}
+
