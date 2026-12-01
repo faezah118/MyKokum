@@ -10,6 +10,9 @@ const STORAGE_KEYS = {
   INITIALIZED_V3: 'mykokum_init_smk_madai_v3',
 };
 
+export const DEFAULT_SUKOKUM_ID = 'sukokum';
+export const DEFAULT_SUKOKUM_PASSWORD = '12345678su';
+
 export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   namaSistem: 'MyKokum+',
   namaSekolah: 'SMK Madai',
@@ -17,6 +20,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   sloganSistem: 'Sistem Berpusat Kokurikulum SMK Madai • Rekod Aktiviti, OPR & Senarai Murid',
   namaPkKokurikulum: 'ABDUL RAHMAN BIN BEDDU',
   logoUrl: '',
+  sukokumPassword: DEFAULT_SUKOKUM_PASSWORD,
 };
 
 export const getStoredSystemSettings = (): SystemSettings => {
@@ -27,6 +31,7 @@ export const getStoredSystemSettings = (): SystemSettings => {
     return {
       ...DEFAULT_SYSTEM_SETTINGS,
       ...parsed,
+      sukokumPassword: parsed?.sukokumPassword?.trim() || DEFAULT_SUKOKUM_PASSWORD,
     };
   } catch (err) {
     console.error('Ralat membaca tetapan sistem dari localStorage:', err);
@@ -35,6 +40,7 @@ export const getStoredSystemSettings = (): SystemSettings => {
 };
 
 export const saveStoredSystemSettings = (settings: SystemSettings): SystemSettings => {
+  const current = getStoredSystemSettings();
   const merged: SystemSettings = {
     ...DEFAULT_SYSTEM_SETTINGS,
     ...settings,
@@ -44,6 +50,10 @@ export const saveStoredSystemSettings = (settings: SystemSettings): SystemSettin
     sloganSistem: settings.sloganSistem?.trim() || DEFAULT_SYSTEM_SETTINGS.sloganSistem,
     namaPkKokurikulum: settings.namaPkKokurikulum?.trim() || DEFAULT_SYSTEM_SETTINGS.namaPkKokurikulum,
     logoUrl: settings.logoUrl?.trim() || '',
+    sukokumPassword:
+      settings.sukokumPassword?.trim() ||
+      current.sukokumPassword ||
+      DEFAULT_SUKOKUM_PASSWORD,
     updatedAt: new Date().toISOString(),
   };
   try {
@@ -55,12 +65,18 @@ export const saveStoredSystemSettings = (settings: SystemSettings): SystemSettin
 };
 
 export const resetStoredSystemSettings = (): SystemSettings => {
+  const current = getStoredSystemSettings();
+  const resetBranding: SystemSettings = {
+    ...DEFAULT_SYSTEM_SETTINGS,
+    sukokumPassword: current.sukokumPassword || DEFAULT_SUKOKUM_PASSWORD,
+    updatedAt: new Date().toISOString(),
+  };
   try {
-    localStorage.removeItem(STORAGE_KEYS.SYSTEM_SETTINGS);
+    localStorage.setItem(STORAGE_KEYS.SYSTEM_SETTINGS, JSON.stringify(resetBranding));
   } catch (err) {
     console.error('Ralat set semula tetapan sistem:', err);
   }
-  return { ...DEFAULT_SYSTEM_SETTINGS };
+  return resetBranding;
 };
 
 // ==========================================

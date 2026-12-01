@@ -111,6 +111,7 @@ export interface SystemSettings {
   sloganSistem: string;
   namaPkKokurikulum: string;
   logoUrl: string;
+  sukokumPassword?: string;
   updatedAt?: string;
 }
 

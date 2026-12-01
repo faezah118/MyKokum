@@ -435,9 +435,19 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
 
                     {/* Info Ringkas: Tarikh, Masa, Tempat, Kehadiran */}
                     <div className="space-y-1 text-xs text-slate-600 pt-1">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{formatTarikhMY(r.tarikh)} ({r.masaMula} - {r.masaTamat})</span>
+                      <div className="flex items-start gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                        <div>
+                          <span>{formatTarikhMY(r.tarikh)}</span>
+                          {(r.masaMula || r.masaTamat) && (
+                            <span className="block text-[11px] text-slate-500">
+                              {[
+                                r.masaMula ? `Petang: ${r.masaMula}` : '',
+                                r.masaTamat ? `Pagi: ${r.masaTamat}` : '',
+                              ].filter(Boolean).join(' • ')}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -521,9 +531,16 @@ export const LaporanView: React.FC<LaporanViewProps> = ({
                   <tr key={r.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-3 px-3 whitespace-nowrap font-medium text-slate-900">
                       {formatTarikhMY(r.tarikh)}
-                      <span className="block text-[10px] text-slate-400">
-                        {r.masaMula} - {r.masaTamat}
-                      </span>
+                      {r.masaMula && (
+                        <span className="block text-[10px] text-slate-400">
+                          Petang: {r.masaMula}
+                        </span>
+                      )}
+                      {r.masaTamat && (
+                        <span className="block text-[10px] text-slate-400">
+                          Pagi: {r.masaTamat}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       <span className="font-bold text-blue-700 block">{r.namaUnit}</span>

@@ -226,7 +226,13 @@ export const CarianView: React.FC<CarianViewProps> = ({
                   </span>
                   <span className="text-slate-300">•</span>
                   <span className="text-slate-500">
-                    {formatTarikhMY(r.tarikh)} ({r.masaMula} - {r.masaTamat})
+                    {formatTarikhMY(r.tarikh)}
+                    {(r.masaMula || r.masaTamat) && (
+                      <> ({[
+                        r.masaMula ? `Petang: ${r.masaMula}` : '',
+                        r.masaTamat ? `Pagi: ${r.masaTamat}` : '',
+                      ].filter(Boolean).join(' | ')})</>
+                    )}
                   </span>
                   <span className="text-slate-300">•</span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">

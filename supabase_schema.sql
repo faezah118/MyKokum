@@ -117,6 +117,7 @@ CREATE TABLE IF NOT EXISTS system_settings (
   slogan_sistem TEXT,
   nama_pk_kokurikulum TEXT DEFAULT 'ABDUL RAHMAN BIN BEDDU',
   logo_url TEXT,
+  sukokum_password TEXT DEFAULT '12345678su',
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 

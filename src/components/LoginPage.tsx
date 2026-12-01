@@ -18,10 +18,16 @@ import {
   Image as ImageIcon,
   Type,
   RefreshCw,
-  UserCheck
+  UserCheck,
+  KeyRound,
+  ShieldCheck
 } from 'lucide-react';
 import { SystemSettings } from '../types';
-import { DEFAULT_SYSTEM_SETTINGS } from '../utils/storage';
+import {
+  DEFAULT_SYSTEM_SETTINGS,
+  DEFAULT_SUKOKUM_ID,
+  DEFAULT_SUKOKUM_PASSWORD,
+} from '../utils/storage';
 import { uploadSystemLogoToSupabase } from '../services/supabase';
 
 interface LoginPageProps {
@@ -111,6 +117,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [settingsFeedback, setSettingsFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
+  // State Tetapan Tukar Kata Laluan SU Kokum
+  const [currentPasswordInput, setCurrentPasswordInput] = useState<string>('');
+  const [newPasswordInput, setNewPasswordInput] = useState<string>('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState<string>('');
+  const [showChangePwdFields, setShowChangePwdFields] = useState<boolean>(false);
+  const [isSavingPassword, setIsSavingPassword] = useState<boolean>(false);
+  const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
   useEffect(() => {
     setNamaSistem(systemSettings.namaSistem);
     setNamaSekolah(systemSettings.namaSekolah);
@@ -119,6 +133,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     setNamaPkKokurikulum(systemSettings.namaPkKokurikulum || DEFAULT_SYSTEM_SETTINGS.namaPkKokurikulum);
     setLogoUrl(systemSettings.logoUrl);
   }, [systemSettings]);
+
+  const activeSukokumPassword = systemSettings.sukokumPassword?.trim() || DEFAULT_SUKOKUM_PASSWORD;
+  const isUsingDefaultPassword = activeSukokumPassword === DEFAULT_SUKOKUM_PASSWORD;
 
   const activeLogoPreview = logoUrl || logoSmkMadai || '/logo_smkm.png';
   const previewSystemName = namaSistem.trim() || DEFAULT_SYSTEM_SETTINGS.namaSistem;
@@ -134,22 +151,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       const cleanUser = username.trim().toLowerCase();
       const cleanPass = password.trim();
 
-      // Semakan Kredensial SU Kokum: Username: Sukokum, Katalaluan: 12345678
-      if (cleanUser === 'sukokum' && cleanPass === '12345678') {
+      // Semakan Kredensial SU Kokum: ID: sukokum, Kata Laluan: mengikut tetapan (lalai: 12345678su)
+      if (cleanUser === DEFAULT_SUKOKUM_ID && cleanPass === activeSukokumPassword) {
         setIsLoading(false);
-        onLoginSuccess('Sukokum');
+        onLoginSuccess('sukokum');
       } else {
         setIsLoading(false);
-        setErrorMsg('Username atau katalaluan tidak tepat. Sila gunakan Username: Sukokum dan Katalaluan: 12345678');
+        setErrorMsg('Username atau kata laluan tidak tepat. Sila semak semula ID pengguna dan kata laluan anda.');
       }
     }, 400);
-  };
-
-  // Helper untuk auto-fill akaun SU Kokum
-  const handleAutoFill = () => {
-    setUsername('Sukokum');
-    setPassword('12345678');
-    setErrorMsg(null);
   };
 
   // Muat naik fail logo sistem
@@ -214,6 +224,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         sloganSistem: sloganSistem.trim() || DEFAULT_SYSTEM_SETTINGS.sloganSistem,
         namaPkKokurikulum: namaPkKokurikulum.trim() || DEFAULT_SYSTEM_SETTINGS.namaPkKokurikulum,
         logoUrl: logoUrl.trim(),
+        sukokumPassword: activeSukokumPassword,
       });
       setSettingsFeedback({
         type: 'success',
@@ -226,6 +237,89 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       });
     } finally {
       setIsSavingSettings(false);
+    }
+  };
+
+  // Simpan kata laluan baharu SU Kokum
+  const handleChangePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onSaveSystemSettings) return;
+    setPasswordFeedback(null);
+
+    if (currentPasswordInput.trim() !== activeSukokumPassword) {
+      setPasswordFeedback({
+        type: 'error',
+        text: 'Kata laluan semasa tidak tepat. Sila cuba semula.',
+      });
+      return;
+    }
+
+    const newPwd = newPasswordInput.trim();
+    const confirmPwd = confirmPasswordInput.trim();
+
+    if (newPwd.length < 6) {
+      setPasswordFeedback({
+        type: 'error',
+        text: 'Kata laluan baharu mestilah sekurang-kurangnya 6 aksara.',
+      });
+      return;
+    }
+
+    if (newPwd !== confirmPwd) {
+      setPasswordFeedback({
+        type: 'error',
+        text: 'Pengesahan kata laluan baharu tidak sepadan.',
+      });
+      return;
+    }
+
+    setIsSavingPassword(true);
+    try {
+      await onSaveSystemSettings({
+        ...systemSettings,
+        sukokumPassword: newPwd,
+      });
+      setCurrentPasswordInput('');
+      setNewPasswordInput('');
+      setConfirmPasswordInput('');
+      setPasswordFeedback({
+        type: 'success',
+        text: 'Kata laluan SU Kokum berjaya ditukar dan disimpan.',
+      });
+    } catch {
+      setPasswordFeedback({
+        type: 'error',
+        text: 'Gagal menyimpan kata laluan baharu. Sila cuba lagi.',
+      });
+    } finally {
+      setIsSavingPassword(false);
+    }
+  };
+
+  // Set semula kata laluan SU Kokum kepada lalai (12345678su)
+  const handleResetDefaultPassword = async () => {
+    if (!onSaveSystemSettings) return;
+    setIsSavingPassword(true);
+    setPasswordFeedback(null);
+    try {
+      await onSaveSystemSettings({
+        ...systemSettings,
+        sukokumPassword: DEFAULT_SUKOKUM_PASSWORD,
+      });
+      setCurrentPasswordInput('');
+      setNewPasswordInput('');
+      setConfirmPasswordInput('');
+      setPasswordFeedback({
+        type: 'success',
+        text: `Kata laluan SU Kokum berjaya ditetapkan semula kepada kata laluan lalai (${DEFAULT_SUKOKUM_PASSWORD}).`,
+      });
+    } catch {
+      setPasswordFeedback({
+        type: 'error',
+        text: 'Gagal menetapkan semula kata laluan.',
+      });
+    } finally {
+      setIsSavingPassword(false);
     }
   };
 
@@ -521,6 +615,147 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </form>
           </div>
 
+          {/* KARTU TETAPAN KATA LALUAN SU KOKUM */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
+            <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-6 py-4 flex items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300">
+                  <KeyRound className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold tracking-tight">
+                    Tetapan Keselamatan &amp; Kata Laluan SU Kokum
+                  </h3>
+                  <p className="text-[11px] text-slate-300">
+                    Ubah kata laluan log masuk bagi akaun pentadbir (<span className="font-mono font-bold text-amber-300">id: {DEFAULT_SUKOKUM_ID}</span>)
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                  isUsingDefaultPassword
+                    ? 'bg-amber-500/20 text-amber-200 border-amber-400/30'
+                    : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'
+                }`}
+              >
+                {isUsingDefaultPassword ? 'Kata Laluan Lalai Aktif' : 'Kata Laluan Tersuai Aktif'}
+              </span>
+            </div>
+
+            <form onSubmit={handleChangePasswordSubmit} className="p-6 space-y-4 text-xs">
+              {passwordFeedback && (
+                <div
+                  className={`p-3 rounded-xl border text-xs font-medium flex items-center gap-2 ${
+                    passwordFeedback.type === 'success'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-rose-50 border-rose-200 text-rose-800'
+                  }`}
+                >
+                  {passwordFeedback.type === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  )}
+                  <span>{passwordFeedback.text}</span>
+                </div>
+              )}
+
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-blue-600" />
+                  <span className="font-semibold text-slate-700">
+                    ID Pengguna Tetap: <strong className="font-mono text-slate-900">{DEFAULT_SUKOKUM_ID}</strong>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowChangePwdFields((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 hover:text-blue-700 cursor-pointer"
+                >
+                  {showChangePwdFields ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{showChangePwdFields ? 'Sembunyikan Kata Laluan' : 'Tunjukkan Kata Laluan'}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Kata Laluan Semasa <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type={showChangePwdFields ? 'text' : 'password'}
+                    required
+                    value={currentPasswordInput}
+                    onChange={(e) => setCurrentPasswordInput(e.target.value)}
+                    placeholder="Masukkan kata laluan semasa"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Kata Laluan Baharu <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type={showChangePwdFields ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={newPasswordInput}
+                    onChange={(e) => setNewPasswordInput(e.target.value)}
+                    placeholder="Minimum 6 aksara"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Sahkan Kata Laluan Baharu <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type={showChangePwdFields ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={confirmPasswordInput}
+                    onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                    placeholder="Ulang kata laluan baharu"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100">
+                {!isUsingDefaultPassword ? (
+                  <button
+                    type="button"
+                    onClick={handleResetDefaultPassword}
+                    disabled={isSavingPassword}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Set Semula Kata Laluan Lalai ({DEFAULT_SUKOKUM_PASSWORD})</span>
+                  </button>
+                ) : (
+                  <span className="text-[11px] text-slate-500">
+                    Kata laluan lalai semasa: <strong className="font-mono text-slate-700">{DEFAULT_SUKOKUM_PASSWORD}</strong>
+                  </span>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSavingPassword}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-500/20 transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingPassword ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <KeyRound className="w-4 h-4" />
+                  )}
+                  <span>{isSavingPassword ? 'Menyimpan...' : 'Tukar Kata Laluan'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
           {/* Kartu Ringkasan Ciri & Tindakan Akaun */}
           <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-md space-y-4 text-xs">
             <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-2">
@@ -609,9 +844,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-2">
               Portal Log Masuk SU Kokum
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-sm mx-auto">
-              Akses pengurusan penuh {systemSettings.namaSistem || 'MyKokum+'}: tetapan logo & nama sistem, import murid/guru, dan penjanaan buku laporan.
-            </p>
           </div>
         </div>
 
@@ -642,7 +874,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Masukkan username (cth: Sukokum)"
+                  placeholder="Masukkan username / ID pengguna"
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all font-medium"
                 />
               </div>
@@ -698,34 +930,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </button>
           </form>
 
-          {/* Quick Credential Card */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-700 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Kredensial Rasmi SU Kokum:</span>
-              </span>
-              <button
-                type="button"
-                onClick={handleAutoFill}
-                className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px] border border-blue-200 transition-colors"
-                title="Isi borang secara automatik dengan kredensial SU Kokum"
-              >
-                Isi Automatik
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-[11px] font-mono text-slate-600 bg-white p-2 rounded-xl border border-slate-200">
-              <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-sans">Username:</span>
-                <strong className="text-slate-900">Sukokum</strong>
-              </div>
-              <div>
-                <span className="text-slate-400 block text-[10px] uppercase font-sans">Katalaluan:</span>
-                <strong className="text-slate-900">12345678</strong>
-              </div>
-            </div>
-          </div>
-
           {/* Batal / Kembali ke Paparan Tetamu */}
           {onCancel && (
             <div className="pt-2 text-center">
@@ -741,17 +945,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           )}
 
         </div>
-
-        {/* Info Ciri Berperanan */}
-        <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-100 text-xs text-slate-600 space-y-1.5 text-center">
-          <p className="font-bold text-blue-900">
-            Kebenaran Akses Setiausaha Kokurikulum:
-          </p>
-          <p className="text-[11px] text-slate-500 leading-relaxed">
-            Hanya pengguna SU Kokum yang log masuk dibenarkan untuk mengubah tetapan logo & nama sistem, mengimport murid & guru, menambah murid & guru baharu, serta menjana Buku Laporan Tahunan.
-          </p>
-        </div>
-
       </div>
     </div>
   );

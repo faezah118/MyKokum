@@ -927,6 +927,10 @@ export const fetchSystemSettingsFromSupabase = async (): Promise<SystemSettings 
           storageJson?.namaPkKokurikulum ||
           'ABDUL RAHMAN BIN BEDDU',
         logoUrl: data.logo_url || storageJson?.logoUrl || '',
+        sukokumPassword:
+          data.sukokum_password ||
+          storageJson?.sukokumPassword ||
+          '12345678su',
         updatedAt: data.updated_at || data.created_at || storageJson?.updatedAt,
       };
     }
@@ -945,6 +949,7 @@ export const fetchSystemSettingsFromSupabase = async (): Promise<SystemSettings 
         'Sistem Berpusat Kokurikulum SMK Madai • Rekod Aktiviti, OPR & Senarai Murid',
       namaPkKokurikulum: storageJson.namaPkKokurikulum || 'ABDUL RAHMAN BIN BEDDU',
       logoUrl: storageJson.logoUrl || '',
+      sukokumPassword: storageJson.sukokumPassword || '12345678su',
       updatedAt: storageJson.updatedAt,
     };
   }
@@ -955,7 +960,7 @@ export const fetchSystemSettingsFromSupabase = async (): Promise<SystemSettings 
 export const syncSystemSettingsToSupabase = async (settings: SystemSettings): Promise<boolean> => {
   let savedAny = false;
 
-  // 1. Cuba simpan ke jadual 'system_settings' (dengan fallback jika lajur nama_pk_kokurikulum belum ditambah dalam SQL)
+  // 1. Cuba simpan ke jadual 'system_settings' (dengan fallback jika lajur baharu belum ditambah dalam SQL)
   try {
     const { error } = await supabase.from('system_settings').upsert({
       id: 'global',
@@ -965,6 +970,7 @@ export const syncSystemSettingsToSupabase = async (settings: SystemSettings): Pr
       slogan_sistem: settings.sloganSistem,
       nama_pk_kokurikulum: settings.namaPkKokurikulum,
       logo_url: settings.logoUrl,
+      sukokum_password: settings.sukokumPassword || '12345678su',
       updated_at: settings.updatedAt || new Date().toISOString(),
     });
     if (!error) {

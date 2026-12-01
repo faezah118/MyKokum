@@ -169,6 +169,8 @@ export const TambahRekodForm: React.FC<TambahRekodFormProps> = ({
   const isEditing = !!editingRecord;
   const fileInputRef1 = useRef<HTMLInputElement>(null);
   const fileInputRef2 = useRef<HTMLInputElement>(null);
+  const fileInputRef3 = useRef<HTMLInputElement>(null);
+  const fileInputRef4 = useRef<HTMLInputElement>(null);
 
   // Selected Unit State
   const initialUnit = editingRecord 
@@ -186,8 +188,8 @@ export const TambahRekodForm: React.FC<TambahRekodFormProps> = ({
   const [jenisRekod, setJenisRekod] = useState<'Perjumpaan Mingguan' | 'Penglibatan' | 'Pencapaian'>('Perjumpaan Mingguan');
   const [peringkat, setPeringkat] = useState<PeringkatAktiviti>('Sekolah');
   const [tarikh, setTarikh] = useState<string>(() => getTodayLocalDateStr());
-  const [masaMula, setMasaMula] = useState<string>('14:30');
-  const [masaTamat, setMasaTamat] = useState<string>('16:30');
+  const [masaMula, setMasaMula] = useState<string>('2:00 - 4:00 Petang');
+  const [masaTamat, setMasaTamat] = useState<string>('7:30 - 9:30 Pagi');
   const [tempat, setTempat] = useState<string>('');
   const [objektifList, setObjektifList] = useState<string[]>(['']);
 
@@ -223,15 +225,33 @@ export const TambahRekodForm: React.FC<TambahRekodFormProps> = ({
   const [pencapaian, setPencapaian] = useState<string>('');
   const [status, setStatus] = useState<StatusLaporan>('Selesai');
 
-  // HANYA 2 KEPING GAMBAR untuk guru penasihat upload
-  const [photo1, setPhoto1] = useState<{ url: string; kapsyen: string } | null>(null);
-  const [photo2, setPhoto2] = useState<{ url: string; kapsyen: string } | null>(null);
-  const [isProcessingPhoto1, setIsProcessingPhoto1] = useState<boolean>(false);
-  const [isProcessingPhoto2, setIsProcessingPhoto2] = useState<boolean>(false);
-  const [uploadingSlot1, setUploadingSlot1] = useState<boolean>(false);
-  const [uploadingSlot2, setUploadingSlot2] = useState<boolean>(false);
-  const [slot1Source, setSlot1Source] = useState<'supabase' | 'local' | null>(null);
-  const [slot2Source, setSlot2Source] = useState<'supabase' | 'local' | null>(null);
+  // 4 KEPING GAMBAR: Slot 1 & 2 (Sesi Petang), Slot 3 & 4 (Sesi Pagi)
+  type PhotoSlotState = { url: string; kapsyen: string } | null;
+  type SlotNumber = 1 | 2 | 3 | 4;
+  const [photos, setPhotos] = useState<Record<SlotNumber, PhotoSlotState>>({
+    1: null,
+    2: null,
+    3: null,
+    4: null,
+  });
+  const [processingSlots, setProcessingSlots] = useState<Record<SlotNumber, boolean>>({
+    1: false,
+    2: false,
+    3: false,
+    4: false,
+  });
+  const [uploadingSlots, setUploadingSlots] = useState<Record<SlotNumber, boolean>>({
+    1: false,
+    2: false,
+    3: false,
+    4: false,
+  });
+  const [slotSources, setSlotSources] = useState<Record<SlotNumber, 'supabase' | 'local' | null>>({
+    1: null,
+    2: null,
+    3: null,
+    4: null,
+  });
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [storageRlsError, setStorageRlsError] = useState<boolean>(false);
   const [copiedStorageSql, setCopiedStorageSql] = useState<boolean>(false);
@@ -373,18 +393,34 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
       setNamaPelapor(editingRecord.namaPelapor);
       setJawatanPelapor(editingRecord.jawatanPelapor);
 
-      // Foto (Maksima 2 keping)
+      // Foto (Maksima 4 keping: 1-2 Sesi Petang, 3-4 Sesi Pagi)
+      const loadedPhotos: Record<SlotNumber, PhotoSlotState> = { 1: null, 2: null, 3: null, 4: null };
       if (editingRecord.gambar && editingRecord.gambar.length > 0) {
-        setPhoto1({ url: editingRecord.gambar[0].url, kapsyen: editingRecord.gambar[0].kapsyen || 'Foto Aktiviti 1' });
-        if (editingRecord.gambar.length > 1) {
-          setPhoto2({ url: editingRecord.gambar[1].url, kapsyen: editingRecord.gambar[1].kapsyen || 'Foto Aktiviti 2' });
-        } else {
-          setPhoto2(null);
-        }
-      } else {
-        setPhoto1(null);
-        setPhoto2(null);
+        const unassigned: GambarAktiviti[] = [];
+        editingRecord.gambar.slice(0, 4).forEach((g) => {
+          const slotMatch = g.id?.match(/img-slot([1-4])-/);
+          if (slotMatch) {
+            const sNum = Number(slotMatch[1]) as SlotNumber;
+            loadedPhotos[sNum] = {
+              url: g.url,
+              kapsyen: g.kapsyen || `Foto Aktiviti ${sNum}`,
+            };
+          } else {
+            unassigned.push(g);
+          }
+        });
+        const slotOrder: SlotNumber[] = [1, 2, 3, 4];
+        unassigned.forEach((g) => {
+          const nextEmpty = slotOrder.find((s) => loadedPhotos[s] === null);
+          if (nextEmpty) {
+            loadedPhotos[nextEmpty] = {
+              url: g.url,
+              kapsyen: g.kapsyen || `Foto Aktiviti ${nextEmpty}`,
+            };
+          }
+        });
       }
+      setPhotos(loadedPhotos);
 
       // Tandakan murid hadir mengikut bilangan rekod
       const numHadir = editingRecord.sasaranPenglibatan.bilanganMuridHadir || effectiveStudents.length;
@@ -413,8 +449,7 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
       setSelectedGuruIds(effectiveGurus.map((g) => g.id));
 
       // Kosongkan gambar jika mod baharu
-      setPhoto1(null);
-      setPhoto2(null);
+      setPhotos({ 1: null, 2: null, 3: null, 4: null });
     }
   }, [editingRecord, activeUnit?.id, students, teachers]);
 
@@ -606,50 +641,45 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
   };
 
   // ==========================================
-  // IMAGE HANDLERS (EXACTLY 2 SLOTS - SUPABASE STORAGE BUCKET 'gambarpic')
+  // IMAGE HANDLERS (4 SLOTS: 1-2 SESI PETANG, 3-4 SESI PAGI)
   // ==========================================
-  const handleUploadSlot = async (slotNumber: 1 | 2, file: File) => {
+  const getDefaultSlotCaption = (slotNumber: SlotNumber): string => {
+    return slotNumber <= 2
+      ? `Foto Aktiviti ${slotNumber} (Sesi Petang)`
+      : `Foto Aktiviti ${slotNumber} (Sesi Pagi)`;
+  };
+
+  const handleUploadSlot = async (slotNumber: SlotNumber, file: File) => {
     if (!file.type.startsWith('image/')) return;
     try {
-      if (slotNumber === 1) {
-        setIsProcessingPhoto1(true);
-        setUploadingSlot1(true);
-      } else {
-        setIsProcessingPhoto2(true);
-        setUploadingSlot2(true);
-      }
+      setProcessingSlots((prev) => ({ ...prev, [slotNumber]: true }));
+      setUploadingSlots((prev) => ({ ...prev, [slotNumber]: true }));
 
       // 1. Mampatkan imej & jana pratonton segera
       const { blob, dataUrl } = await compressImageToBlobAndDataUrl(file);
       const cleanName = file.name.replace(/\.[^/.]+$/, '');
+      const defaultCaption = getDefaultSlotCaption(slotNumber);
 
-      if (slotNumber === 1) {
-        setPhoto1({ url: dataUrl, kapsyen: cleanName || 'Foto Aktiviti 1' });
-      } else {
-        setPhoto2({ url: dataUrl, kapsyen: cleanName || 'Foto Aktiviti 2' });
-      }
+      setPhotos((prev) => ({
+        ...prev,
+        [slotNumber]: { url: dataUrl, kapsyen: cleanName || defaultCaption },
+      }));
 
       // 2. Muat naik secara terus ke Supabase Storage (Bucket: 'gambarpic')
       const unitPrefix = activeUnit?.id || 'smk_madai';
       const uploadRes = await uploadImageToSupabaseStorage(blob, `${unitPrefix}_slot${slotNumber}`);
 
       if (uploadRes.success && uploadRes.url) {
-        if (slotNumber === 1) {
-          setPhoto1({ url: uploadRes.url, kapsyen: cleanName || 'Foto Aktiviti 1' });
-          setSlot1Source('supabase');
-        } else {
-          setPhoto2({ url: uploadRes.url, kapsyen: cleanName || 'Foto Aktiviti 2' });
-          setSlot2Source('supabase');
-        }
+        setPhotos((prev) => ({
+          ...prev,
+          [slotNumber]: { url: uploadRes.url!, kapsyen: cleanName || defaultCaption },
+        }));
+        setSlotSources((prev) => ({ ...prev, [slotNumber]: 'supabase' }));
         setUploadNotice(`Gambar ${slotNumber} berjaya disimpan ke Supabase Storage (bucket "gambarpic")!`);
         setTimeout(() => setUploadNotice(null), 5000);
       } else {
         // Fallback kepada dataUrl tempatan jika bucket belum sedia
-        if (slotNumber === 1) {
-          setSlot1Source('local');
-        } else {
-          setSlot2Source('local');
-        }
+        setSlotSources((prev) => ({ ...prev, [slotNumber]: 'local' }));
         setStorageRlsError(true);
         console.warn(`Muat naik ke Supabase bucket gambarpic memerlukan polisi:`, uploadRes.error);
       }
@@ -657,13 +687,8 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
       console.error(err);
       setErrorMsg('Gagal memproses fail imej.');
     } finally {
-      if (slotNumber === 1) {
-        setIsProcessingPhoto1(false);
-        setUploadingSlot1(false);
-      } else {
-        setIsProcessingPhoto2(false);
-        setUploadingSlot2(false);
-      }
+      setProcessingSlots((prev) => ({ ...prev, [slotNumber]: false }));
+      setUploadingSlots((prev) => ({ ...prev, [slotNumber]: false }));
     }
   };
 
@@ -674,8 +699,8 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
     setJenisRekod('Perjumpaan Mingguan');
     setPeringkat('Sekolah');
     setTarikh(getTodayLocalDateStr());
-    setMasaMula('14:30');
-    setMasaTamat('16:30');
+    setMasaMula('2:00 - 4:00 Petang');
+    setMasaTamat('7:30 - 9:30 Pagi');
     setTempat(activeUnit.tempatBiasa || 'Dewan Perdana SMK Madai');
     setObjektifList([
       'Meningkatkan kefahaman teori dan disiplin kokurikulum SMK Madai.',
@@ -686,14 +711,24 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
     setPencapaian(`Murid berjaya menguasai kemahiran asas modul dengan cemerlang.`);
     setStatus('Selesai');
 
-    // Gambar Contoh Pantas
-    setPhoto1({
-      url: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80',
-      kapsyen: `Sesi latihan amali bersama ahli ${activeUnit.nama}`,
-    });
-    setPhoto2({
-      url: 'https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=800&q=80',
-      kapsyen: `Demonstrasi kemahiran dipimpin guru penasihat`,
+    // Gambar Contoh Pantas (Sesi Petang & Sesi Pagi)
+    setPhotos({
+      1: {
+        url: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80',
+        kapsyen: `Sesi Petang: Latihan amali bersama ahli ${activeUnit.nama}`,
+      },
+      2: {
+        url: 'https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=800&q=80',
+        kapsyen: `Sesi Petang: Demonstrasi kemahiran dipimpin guru penasihat`,
+      },
+      3: {
+        url: 'https://images.unsplash.com/photo-1526676037777-05a232554f77?auto=format&fit=crop&w=800&q=80',
+        kapsyen: `Sesi Pagi: Aktiviti berkumpulan ahli ${activeUnit.nama}`,
+      },
+      4: {
+        url: 'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&fit=crop&w=800&q=80',
+        kapsyen: `Sesi Pagi: Rumusan dan taklimat penutup sesi pagi`,
+      },
     });
 
     handleSelectAllStudents();
@@ -729,22 +764,19 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
       ? cleanObjektif 
       : ['Menjayakan aktiviti perjumpaan kokurikulum mengikut perancangan tahunan 2027.'];
 
-    // Sediakan senarai gambar (maksima 2 keping)
+    // Sediakan senarai gambar (maksima 4 keping: slot 1-2 Sesi Petang, slot 3-4 Sesi Pagi)
     const finalGambarList: GambarAktiviti[] = [];
-    if (photo1 && photo1.url) {
-      finalGambarList.push({
-        id: `img-1-${Date.now()}`,
-        url: photo1.url,
-        kapsyen: photo1.kapsyen.trim() || 'Foto Aktiviti 1',
-      });
-    }
-    if (photo2 && photo2.url) {
-      finalGambarList.push({
-        id: `img-2-${Date.now()}`,
-        url: photo2.url,
-        kapsyen: photo2.kapsyen.trim() || 'Foto Aktiviti 2',
-      });
-    }
+    const slotNumbers: SlotNumber[] = [1, 2, 3, 4];
+    slotNumbers.forEach((slotNum) => {
+      const p = photos[slotNum];
+      if (p && p.url) {
+        finalGambarList.push({
+          id: `img-slot${slotNum}-${Date.now()}`,
+          url: p.url,
+          kapsyen: p.kapsyen.trim() || getDefaultSlotCaption(slotNum),
+        });
+      }
+    });
 
     const recordToSave: RekodKokurikulum = {
       id: isEditing && editingRecord ? editingRecord.id : `rec_${Date.now()}`,
@@ -983,29 +1015,45 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
               />
             </div>
 
-            {/* Masa Mula & Tamat */}
+            {/* Masa Perjumpaan Sesi Petang & Sesi Pagi */}
             <div>
               <label className="block font-semibold text-slate-700 mb-1">
-                Masa Mula
+                Masa Perjumpaan Sesi Petang
               </label>
               <input
-                type="time"
+                type="text"
+                list="masa-petang-options"
                 value={masaMula}
                 onChange={(e) => setMasaMula(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 text-xs bg-white"
+                placeholder="Contoh: 2:00 - 4:00 Petang"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 text-xs bg-white font-medium"
               />
+              <datalist id="masa-petang-options">
+                <option value="2:00 - 4:00 Petang" />
+                <option value="2:30 - 4:30 Petang" />
+                <option value="1:30 - 3:30 Petang" />
+                <option value="Tiada" />
+              </datalist>
             </div>
 
             <div>
               <label className="block font-semibold text-slate-700 mb-1">
-                Masa Tamat
+                Masa Perjumpaan Sesi Pagi
               </label>
               <input
-                type="time"
+                type="text"
+                list="masa-pagi-options"
                 value={masaTamat}
                 onChange={(e) => setMasaTamat(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 text-xs bg-white"
+                placeholder="Contoh: 7:30 - 9:30 Pagi"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 text-xs bg-white font-medium"
               />
+              <datalist id="masa-pagi-options">
+                <option value="7:30 - 9:30 Pagi" />
+                <option value="8:00 - 10:00 Pagi" />
+                <option value="7:00 - 9:00 Pagi" />
+                <option value="Tiada" />
+              </datalist>
             </div>
 
             {/* Tempat */}
@@ -1350,7 +1398,7 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
         </div>
 
         {/* ========================================================================= */}
-        {/* SUB-MENU (3): RUMUSAN DAN FOTO AKTIVITI (HANYA REFLEKSI & 2 FOTO) */}
+        {/* SUB-MENU (3): RUMUSAN DAN FOTO AKTIVITI (REFLEKSI & 4 FOTO) */}
         {/* ========================================================================= */}
         <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1359,11 +1407,11 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
                 3
               </span>
               <h3 className="text-base font-bold text-slate-800">
-                (3) Rumusan & Foto Aktiviti
+                (3) Rumusan &amp; Foto Aktiviti
               </h3>
             </div>
             <span className="text-xs font-semibold text-slate-500">
-              Ruang Refleksi & 2 Keping Gambar
+              Ruang Refleksi &amp; 4 Keping Gambar
             </span>
           </div>
 
@@ -1398,22 +1446,22 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
             </div>
           </div>
 
-          {/* 2. DUA (2) KEPING GAMBAR UNTUK GURU PENASIHAT UPLOAD */}
-          <div className="pt-3 border-t border-slate-100 space-y-3">
+          {/* 2. EMPAT (4) KEPING GAMBAR: 1-2 SESI PETANG, 3-4 SESI PAGI */}
+          <div className="pt-3 border-t border-slate-100 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
-                  <span>2 Keping Gambar Aktiviti</span>
+                  <span>4 Keping Gambar Aktiviti (Sesi Petang &amp; Sesi Pagi)</span>
                   <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                     Bucket: gambarpic
                   </span>
                 </h4>
                 <p className="text-[11px] text-slate-500">
-                  Gambar yang dimuat naik akan disimpan terus ke Supabase Storage (bucket <code className="text-emerald-700 font-semibold">gambarpic</code>) untuk paparan OPR.
+                  Gambar 1 &amp; 2 untuk Sesi Petang, manakala Gambar 3 &amp; 4 untuk Sesi Pagi. Disimpan ke Supabase Storage (bucket <code className="text-emerald-700 font-semibold">gambarpic</code>).
                 </p>
               </div>
               <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200 self-start sm:self-auto">
-                {(photo1 ? 1 : 0) + (photo2 ? 1 : 0)} / 2 Gambar
+                {[1, 2, 3, 4].filter((n) => Boolean(photos[n as SlotNumber])).length} / 4 Gambar
               </span>
             </div>
 
@@ -1469,187 +1517,242 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
               </div>
             )}
 
-            {/* GRID DUA SLOT GAMBAR */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              
-              {/* SLOT 1 */}
-              <div className="p-4 rounded-2xl border border-slate-300 bg-slate-50 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-slate-800 text-xs">
-                      Gambar Aktiviti 1
-                    </span>
-                    {photo1 && (photo1.url.includes('supabase.co') || slot1Source === 'supabase') && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full border border-emerald-300">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        <span>gambarpic</span>
-                      </span>
-                    )}
-                  </div>
-                  {photo1 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPhoto1(null);
-                        setSlot1Source(null);
-                      }}
-                      className="text-rose-600 hover:text-rose-800 font-semibold text-[11px] flex items-center gap-0.5"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Padam</span>
-                    </button>
-                  )}
-                </div>
+            {/* KUMPULAN SESI PETANG: SLOT 1 & 2 */}
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">
+                  <Clock className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Sesi Petang — Gambar Aktiviti 1 &amp; 2</span>
+                </span>
+              </div>
 
-                {photo1 ? (
-                  <div className="space-y-2 relative">
-                    <div className="relative h-44 rounded-xl overflow-hidden border border-slate-300 bg-black flex items-center justify-center">
-                      <img
-                        src={photo1.url}
-                        alt="Foto 1"
-                        className="w-full h-full object-cover"
-                      />
-                      {uploadingSlot1 && (
-                        <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs flex flex-col items-center justify-center text-white z-10 p-3 text-center">
-                          <RefreshCw className="w-6 h-6 animate-spin text-emerald-400 mb-1.5" />
-                          <span className="text-xs font-bold">Menyimpan ke Supabase...</span>
-                          <span className="text-[10px] text-emerald-200 font-mono">Bucket: gambarpic</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                {([1, 2] as const).map((slotNum) => {
+                  const photo = photos[slotNum];
+                  const isProcessing = processingSlots[slotNum];
+                  const isUploading = uploadingSlots[slotNum];
+                  const slotSource = slotSources[slotNum];
+                  const inputRef = slotNum === 1 ? fileInputRef1 : fileInputRef2;
+
+                  return (
+                    <div key={slotNum} className="p-4 rounded-2xl border border-slate-300 bg-slate-50 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-bold text-slate-800 text-xs">
+                            Gambar Aktiviti {slotNum}
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                            Sesi Petang
+                          </span>
+                          {photo && (photo.url.includes('supabase.co') || slotSource === 'supabase') && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full border border-emerald-300">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              <span>gambarpic</span>
+                            </span>
+                          )}
+                        </div>
+                        {photo && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPhotos((prev) => ({ ...prev, [slotNum]: null }));
+                              setSlotSources((prev) => ({ ...prev, [slotNum]: null }));
+                            }}
+                            className="text-rose-600 hover:text-rose-800 font-semibold text-[11px] flex items-center gap-0.5"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Padam</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {photo ? (
+                        <div className="space-y-2 relative">
+                          <div className="relative h-44 rounded-xl overflow-hidden border border-slate-300 bg-black flex items-center justify-center">
+                            <img
+                              src={photo.url}
+                              alt={`Foto ${slotNum}`}
+                              className="w-full h-full object-cover"
+                            />
+                            {isUploading && (
+                              <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs flex flex-col items-center justify-center text-white z-10 p-3 text-center">
+                                <RefreshCw className="w-6 h-6 animate-spin text-emerald-400 mb-1.5" />
+                                <span className="text-xs font-bold">Menyimpan ke Supabase...</span>
+                                <span className="text-[10px] text-emerald-200 font-mono">Bucket: gambarpic</span>
+                              </div>
+                            )}
+                          </div>
+                          <input
+                            type="text"
+                            value={photo.kapsyen}
+                            onChange={(e) =>
+                              setPhotos((prev) => ({
+                                ...prev,
+                                [slotNum]: { ...photo, kapsyen: e.target.value },
+                              }))
+                            }
+                            placeholder={`Kapsyen Foto ${slotNum} (Sesi Petang)...`}
+                            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => inputRef.current?.click()}
+                          className="relative h-44 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl flex flex-col items-center justify-center p-4 text-center cursor-pointer bg-white hover:bg-blue-50/30 transition-colors overflow-hidden"
+                        >
+                          <input
+                            ref={inputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleUploadSlot(slotNum, file);
+                              e.target.value = '';
+                            }}
+                            className="hidden"
+                          />
+                          {isUploading ? (
+                            <div className="flex flex-col items-center justify-center text-slate-700">
+                              <RefreshCw className="w-7 h-7 animate-spin text-emerald-600 mb-1.5" />
+                              <p className="font-bold text-xs">Memuat naik ke Supabase...</p>
+                              <p className="text-[10px] text-emerald-700">Bucket: gambarpic</p>
+                            </div>
+                          ) : (
+                            <>
+                              <UploadCloud className="w-8 h-8 text-blue-600 mb-1" />
+                              <p className="font-bold text-slate-800 text-xs">
+                                {isProcessing ? 'Memproses fail...' : `Pilih / Upload Gambar ${slotNum}`}
+                              </p>
+                              <p className="text-[10px] text-amber-700 font-semibold mt-0.5">
+                                Slot Sesi Petang • Bucket <span className="text-emerald-600">gambarpic</span>
+                              </p>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
-                    <input
-                      type="text"
-                      value={photo1.kapsyen}
-                      onChange={(e) => setPhoto1({ ...photo1, kapsyen: e.target.value })}
-                      placeholder="Kapsyen Foto 1..."
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
-                    />
-                  </div>
-                ) : (
-                  <div 
-                    onClick={() => fileInputRef1.current?.click()}
-                    className="relative h-44 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl flex flex-col items-center justify-center p-4 text-center cursor-pointer bg-white hover:bg-blue-50/30 transition-colors overflow-hidden"
-                  >
-                    <input
-                      ref={fileInputRef1}
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleUploadSlot(1, file);
-                      }}
-                      className="hidden"
-                    />
-                    {uploadingSlot1 ? (
-                      <div className="flex flex-col items-center justify-center text-slate-700">
-                        <RefreshCw className="w-7 h-7 animate-spin text-emerald-600 mb-1.5" />
-                        <p className="font-bold text-xs">Memuat naik ke Supabase...</p>
-                        <p className="text-[10px] text-emerald-700">Bucket: gambarpic</p>
-                      </div>
-                    ) : (
-                      <>
-                        <UploadCloud className="w-8 h-8 text-blue-600 mb-1" />
-                        <p className="font-bold text-slate-800 text-xs">
-                          {isProcessingPhoto1 ? 'Memproses fail...' : 'Pilih / Upload Gambar 1'}
-                        </p>
-                        <p className="text-[10px] text-slate-400 mt-0.5">
-                          Disimpan terus ke bucket <span className="font-semibold text-emerald-600">gambarpic</span>
-                        </p>
-                      </>
-                    )}
-                  </div>
-                )}
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* KUMPULAN SESI PAGI: SLOT 3 & 4 */}
+            <div className="space-y-2.5 pt-2 border-t border-slate-100">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-[11px] font-bold">
+                  <Clock className="w-3.5 h-3.5 text-sky-600" />
+                  <span>Sesi Pagi — Gambar Aktiviti 3 &amp; 4</span>
+                </span>
               </div>
 
-              {/* SLOT 2 */}
-              <div className="p-4 rounded-2xl border border-slate-300 bg-slate-50 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-slate-800 text-xs">
-                      Gambar Aktiviti 2
-                    </span>
-                    {photo2 && (photo2.url.includes('supabase.co') || slot2Source === 'supabase') && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full border border-emerald-300">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        <span>gambarpic</span>
-                      </span>
-                    )}
-                  </div>
-                  {photo2 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPhoto2(null);
-                        setSlot2Source(null);
-                      }}
-                      className="text-rose-600 hover:text-rose-800 font-semibold text-[11px] flex items-center gap-0.5"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Padam</span>
-                    </button>
-                  )}
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                {([3, 4] as const).map((slotNum) => {
+                  const photo = photos[slotNum];
+                  const isProcessing = processingSlots[slotNum];
+                  const isUploading = uploadingSlots[slotNum];
+                  const slotSource = slotSources[slotNum];
+                  const inputRef = slotNum === 3 ? fileInputRef3 : fileInputRef4;
 
-                {photo2 ? (
-                  <div className="space-y-2 relative">
-                    <div className="relative h-44 rounded-xl overflow-hidden border border-slate-300 bg-black flex items-center justify-center">
-                      <img
-                        src={photo2.url}
-                        alt="Foto 2"
-                        className="w-full h-full object-cover"
-                      />
-                      {uploadingSlot2 && (
-                        <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs flex flex-col items-center justify-center text-white z-10 p-3 text-center">
-                          <RefreshCw className="w-6 h-6 animate-spin text-emerald-400 mb-1.5" />
-                          <span className="text-xs font-bold">Menyimpan ke Supabase...</span>
-                          <span className="text-[10px] text-emerald-200 font-mono">Bucket: gambarpic</span>
+                  return (
+                    <div key={slotNum} className="p-4 rounded-2xl border border-slate-300 bg-slate-50 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-bold text-slate-800 text-xs">
+                            Gambar Aktiviti {slotNum}
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200">
+                            Sesi Pagi
+                          </span>
+                          {photo && (photo.url.includes('supabase.co') || slotSource === 'supabase') && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full border border-emerald-300">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              <span>gambarpic</span>
+                            </span>
+                          )}
+                        </div>
+                        {photo && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPhotos((prev) => ({ ...prev, [slotNum]: null }));
+                              setSlotSources((prev) => ({ ...prev, [slotNum]: null }));
+                            }}
+                            className="text-rose-600 hover:text-rose-800 font-semibold text-[11px] flex items-center gap-0.5"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Padam</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {photo ? (
+                        <div className="space-y-2 relative">
+                          <div className="relative h-44 rounded-xl overflow-hidden border border-slate-300 bg-black flex items-center justify-center">
+                            <img
+                              src={photo.url}
+                              alt={`Foto ${slotNum}`}
+                              className="w-full h-full object-cover"
+                            />
+                            {isUploading && (
+                              <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs flex flex-col items-center justify-center text-white z-10 p-3 text-center">
+                                <RefreshCw className="w-6 h-6 animate-spin text-emerald-400 mb-1.5" />
+                                <span className="text-xs font-bold">Menyimpan ke Supabase...</span>
+                                <span className="text-[10px] text-emerald-200 font-mono">Bucket: gambarpic</span>
+                              </div>
+                            )}
+                          </div>
+                          <input
+                            type="text"
+                            value={photo.kapsyen}
+                            onChange={(e) =>
+                              setPhotos((prev) => ({
+                                ...prev,
+                                [slotNum]: { ...photo, kapsyen: e.target.value },
+                              }))
+                            }
+                            placeholder={`Kapsyen Foto ${slotNum} (Sesi Pagi)...`}
+                            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => inputRef.current?.click()}
+                          className="relative h-44 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl flex flex-col items-center justify-center p-4 text-center cursor-pointer bg-white hover:bg-blue-50/30 transition-colors overflow-hidden"
+                        >
+                          <input
+                            ref={inputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleUploadSlot(slotNum, file);
+                              e.target.value = '';
+                            }}
+                            className="hidden"
+                          />
+                          {isUploading ? (
+                            <div className="flex flex-col items-center justify-center text-slate-700">
+                              <RefreshCw className="w-7 h-7 animate-spin text-emerald-600 mb-1.5" />
+                              <p className="font-bold text-xs">Memuat naik ke Supabase...</p>
+                              <p className="text-[10px] text-emerald-700">Bucket: gambarpic</p>
+                            </div>
+                          ) : (
+                            <>
+                              <UploadCloud className="w-8 h-8 text-blue-600 mb-1" />
+                              <p className="font-bold text-slate-800 text-xs">
+                                {isProcessing ? 'Memproses fail...' : `Pilih / Upload Gambar ${slotNum}`}
+                              </p>
+                              <p className="text-[10px] text-sky-700 font-semibold mt-0.5">
+                                Slot Sesi Pagi • Bucket <span className="text-emerald-600">gambarpic</span>
+                              </p>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
-                    <input
-                      type="text"
-                      value={photo2.kapsyen}
-                      onChange={(e) => setPhoto2({ ...photo2, kapsyen: e.target.value })}
-                      placeholder="Kapsyen Foto 2..."
-                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
-                    />
-                  </div>
-                ) : (
-                  <div 
-                    onClick={() => fileInputRef2.current?.click()}
-                    className="relative h-44 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl flex flex-col items-center justify-center p-4 text-center cursor-pointer bg-white hover:bg-blue-50/30 transition-colors overflow-hidden"
-                  >
-                    <input
-                      ref={fileInputRef2}
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleUploadSlot(2, file);
-                      }}
-                      className="hidden"
-                    />
-                    {uploadingSlot2 ? (
-                      <div className="flex flex-col items-center justify-center text-slate-700">
-                        <RefreshCw className="w-7 h-7 animate-spin text-emerald-600 mb-1.5" />
-                        <p className="font-bold text-xs">Memuat naik ke Supabase...</p>
-                        <p className="text-[10px] text-emerald-700">Bucket: gambarpic</p>
-                      </div>
-                    ) : (
-                      <>
-                        <UploadCloud className="w-8 h-8 text-blue-600 mb-1" />
-                        <p className="font-bold text-slate-800 text-xs">
-                          {isProcessingPhoto2 ? 'Memproses fail...' : 'Pilih / Upload Gambar 2'}
-                        </p>
-                        <p className="text-[10px] text-slate-400 mt-0.5">
-                          Disimpan terus ke bucket <span className="font-semibold text-emerald-600">gambarpic</span>
-                        </p>
-                      </>
-                    )}
-                  </div>
-                )}
+                  );
+                })}
               </div>
-
             </div>
           </div>
         </div>

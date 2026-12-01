@@ -12,6 +12,8 @@
   body {
     background-color: #ffffff !important;
     color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
   .no-print {
     display: none !important;
@@ -22,6 +24,41 @@
   .page-break {
     page-break-after: always;
     break-after: page;
+  }
+  body:has(#opr-print-area) header,
+  body:has(#opr-print-area) nav,
+  body:has(#opr-print-area) main,
+  body:has(#opr-print-area) footer {
+    display: none !important;
+  }
+  .opr-modal-overlay,
+  .opr-modal-dialog,
+  .opr-modal-scroll {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    backdrop-filter: none !important;
+  }
+  #opr-print-area {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
   }
   * {
     -webkit-print-color-adjust: exact !important;
