@@ -162,7 +162,7 @@ export const OPRModal: React.FC<OPRModalProps> = ({
                 </div>
               </div>
 
-              {/* 4. RINGKASAN AKTIVITI & REFLEKSI */}
+              {/* 4. RINGKASAN AKTIVITI */}
               <div className="mt-3 border border-slate-800 p-2.5 text-[11px]">
                 <h5 className="font-bold uppercase text-slate-900 border-b border-slate-300 pb-1 mb-1.5">
                   Ringkasan Pelaksanaan Aktiviti
@@ -170,17 +170,6 @@ export const OPRModal: React.FC<OPRModalProps> = ({
                 <p className="leading-relaxed text-slate-800 text-justify">
                   {record.ringkasanAktiviti}
                 </p>
-
-                {(record.refleksiKekuatan || record.refleksiPenambahbaikan) && (
-                  <div className="mt-2 pt-2 border-t border-slate-200 grid grid-cols-2 gap-2 text-[10px]">
-                    <div>
-                      <strong className="text-emerald-800">Kekuatan:</strong> {record.refleksiKekuatan || '-'}
-                    </div>
-                    <div>
-                      <strong className="text-amber-800">Penambahbaikan:</strong> {record.refleksiPenambahbaikan || '-'}
-                    </div>
-                  </div>
-                )}
               </div>
 
               {/* 5. KOLAJ FOTO AKTIVITI (Sedia Cetak Pengganti Canva) */}
@@ -236,12 +225,11 @@ export const OPRModal: React.FC<OPRModalProps> = ({
                   <p className="text-slate-600 uppercase font-semibold text-[10px]">Disemak / Disahkan oleh:</p>
                   <div className="h-10"></div>
                   <p className="font-bold uppercase text-slate-900 border-b border-slate-400 pb-0.5 inline-block min-w-[180px]">
-                    (HJ. RAZALI BIN MAHMUD)
+                    ({systemSettings.namaPkKokurikulum || DEFAULT_SYSTEM_SETTINGS.namaPkKokurikulum})
                   </p>
                   <p className="text-[10px] text-slate-600 mt-0.5">
                     Penolong Kanan Kokurikulum, {schoolName}
                   </p>
-                  <p className="text-[9px] text-slate-500">Tarikh Pengesahan: 2027-09-21</p>
                 </div>
               </div>
             </div>

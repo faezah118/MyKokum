@@ -107,7 +107,10 @@ export const BukuLaporanModal: React.FC<BukuLaporanModalProps> = ({
 
               <div className="border-t border-slate-300 pt-6 w-full text-xs text-slate-600 space-y-1">
                 <p><strong>Disediakan Oleh:</strong> Setiausaha Kokurikulum & Guru-guru Penyelaras Unit {schoolName}</p>
-                <p><strong>Disahkan Oleh:</strong> Pengetua & Penolong Kanan Kokurikulum {schoolName}</p>
+                <p>
+                  <strong>Disahkan Oleh:</strong> Pengetua &amp; Penolong Kanan Kokurikulum {schoolName}
+                  {systemSettings.namaPkKokurikulum ? ` (${systemSettings.namaPkKokurikulum})` : ''}
+                </p>
                 <p><strong>Platform Penjanaan:</strong> {systemName} (Sistem Berpusat Kokurikulum)</p>
                 <p className="text-[10px] text-slate-400">Dicetak pada: {new Date().toISOString().split('T')[0]}</p>
               </div>

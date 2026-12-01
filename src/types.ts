@@ -109,6 +109,7 @@ export interface SystemSettings {
   namaSekolah: string;
   sesiLabel: string;
   sloganSistem: string;
+  namaPkKokurikulum: string;
   logoUrl: string;
   updatedAt?: string;
 }

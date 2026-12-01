@@ -117,32 +117,30 @@ export const ImportGuruModal: React.FC<ImportGuruModalProps> = ({
       if (clean.includes('kaspa') || clean.includes('pertahanan awam') || clean.includes('jpa3')) return targetPool.find((u) => u.id === 'ub-kaspa');
       if (clean.includes('polis')) return targetPool.find((u) => u.id === 'ub-kadet-polis');
       if (clean.includes('pandu puteri') || clean.includes('girl guide')) return targetPool.find((u) => u.id === 'ub-pandu-puteri');
-      if (clean.includes('krs t6') || clean.includes('remaja sekolah t6')) return targetPool.find((u) => u.id === 'ub-kadet-remaja-sekolah-t6');
+      if (clean.includes('krs t6') || clean.includes('remaja sekolah t6') || clean.includes('tingkatan 6')) return targetPool.find((u) => u.id === 'ub-kadet-remaja-sekolah-t6');
       if (clean.includes('krs') || clean.includes('kadet remaja')) return targetPool.find((u) => u.id === 'ub-krs');
       if (clean.includes('bsmm') || clean.includes('pbsm') || clean.includes('sabit merah') || clean.includes('red crescent')) return targetPool.find((u) => u.id === 'ub-bsmm');
       if (clean.includes('ppim') || clean.includes('puteri islam')) return targetPool.find((u) => u.id === 'ub-ppim');
-      if (clean.includes('silat') || clean.includes('gayong') || clean.includes('cekak')) return targetPool.find((u) => u.id === 'ub-silat');
     }
 
     if (category === 'Kelab & Persatuan') {
       if (clean === 'bm' || clean.includes('bahasa melayu') || clean.includes('melayu')) return targetPool.find((u) => u.id === 'kp-bahasa-melayu');
       if (clean === 'bi' || clean.includes('bahasa inggeris') || clean.includes('english')) return targetPool.find((u) => u.id === 'kp-bahasa-inggeris');
-      if (clean.includes('stem') || clean.includes('sains')) return targetPool.find((u) => u.id === 'kp-stem');
-      if (clean.includes('patriotisme') || clean.includes('sejarah dan patriotisme')) return targetPool.find((u) => u.id === 'kp-sejarah-dan-patriotisme');
+      if (clean.includes('stem') || clean.includes('science') || clean.includes('engeneering') || clean.includes('engineering') || clean.includes('sains')) return targetPool.find((u) => u.id === 'kp-stem');
       if (clean.includes('sejarah')) return targetPool.find((u) => u.id === 'kp-sejarah');
       if (clean.includes('geografi') || clean.includes('geo')) return targetPool.find((u) => u.id === 'kp-geografi');
       if (clean.includes('islam') || clean.includes('pai') || clean.includes('agama')) return targetPool.find((u) => u.id === 'kp-pendidikan-islam');
       if (clean.includes('ict') || clean.includes('komputer') || clean.includes('it')) return targetPool.find((u) => u.id === 'kp-ict');
-      if (clean.includes('psv') || clean.includes('seni visual') || clean.includes('seni visual')) return targetPool.find((u) => u.id === 'kp-psv');
+      if (clean.includes('psv') || clean.includes('seni visual')) return targetPool.find((u) => u.id === 'kp-psv');
       if (clean.includes('kerjaya') || clean.includes('kaunseling') || clean.includes('prs')) return targetPool.find((u) => u.id === 'kp-kerjaya');
       if (clean.includes('seni tari') || clean.includes('tari') || clean.includes('kebudayaan')) return targetPool.find((u) => u.kodUnit === 'KP-ST-10' || u.id === 'kp-kebudayaan' || u.nama.toLowerCase().includes('tari'));
       if (clean.includes('spbt') || clean.includes('buku teks')) return targetPool.find((u) => u.id === 'kp-spbt');
       if (clean.includes('alam sekitar') || clean.includes('pencinta alam') || clean.includes('alam') || clean.includes('lestari')) return targetPool.find((u) => u.kodUnit === 'KP-ALAM-12' || u.id === 'kp-pencinta-alam' || u.nama.toLowerCase().includes('alam'));
       if (clean.includes('doktor') || clean.includes('doktor muda') || clean.includes('kesihatan')) return targetPool.find((u) => u.id === 'kp-doktor-muda');
       if (clean.includes('koperasi') || clean.includes('koperasi sekolah')) return targetPool.find((u) => u.id === 'kp-koperasi');
+      if (clean.includes('malaysiaku') || clean.includes('malaysia')) return targetPool.find((u) => u.id === 'kp-malaysiaku');
       if (clean.includes('jenayah') || clean.includes('kpj') || clean.includes('pencegah jenayah')) return targetPool.find((u) => u.id === 'kp-pencegah-jenayah');
-      if (clean.includes('usahawan') || clean.includes('keusahawanan') || clean.includes('usahawan muda')) return targetPool.find((u) => u.id === 'kp-usahawan-muda');
-      if (clean.includes('tv') || clean.includes('madai') || clean.includes('media') || clean.includes('penyiaran')) return targetPool.find((u) => u.id === 'kp-tv-madai');
+      if (clean.includes('usahawan') || clean.includes('keusahawanan') || clean.includes('pendidikan khas')) return targetPool.find((u) => u.id === 'kp-usahawan-muda');
     }
 
     if (category === 'Sukan & Permainan') {
@@ -346,7 +344,7 @@ export const ImportGuruModal: React.FC<ImportGuruModalProps> = ({
       'Cikgu Mohd Razif bin Hamzah (K),Pagi,Sejarah,Kadet Polis,Sepak Takraw,Penyelaras SPBT',
       'Cikgu Nor Aini binti Ismail (P),Petang,Alam Sekitar,KASPA,Petanque Perdana,-',
       'Cikgu Shahril Nizam bin Kassim,Pagi,ICT,KRS T6,Petanque Tingkatan 6,Guru Disiplin',
-      'Ustaz Hafizuddin bin Zakaria (K),Pagi,Pendidikan Islam,Silat,Memanah,Guru Kebajikan',
+      'Ustaz Hafizuddin bin Zakaria (K),Pagi,Pendidikan Islam,Kadet Bomba,Memanah,Guru Kebajikan',
     ].join('\n');
 
     setPasteContent(sampleText);

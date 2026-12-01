@@ -15,6 +15,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   namaSekolah: 'SMK Madai',
   sesiLabel: 'Sesi 2027',
   sloganSistem: 'Sistem Berpusat Kokurikulum SMK Madai • Rekod Aktiviti, OPR & Senarai Murid',
+  namaPkKokurikulum: 'ABDUL RAHMAN BIN BEDDU',
   logoUrl: '',
 };
 
@@ -41,6 +42,7 @@ export const saveStoredSystemSettings = (settings: SystemSettings): SystemSettin
     namaSekolah: settings.namaSekolah?.trim() || DEFAULT_SYSTEM_SETTINGS.namaSekolah,
     sesiLabel: settings.sesiLabel?.trim() || DEFAULT_SYSTEM_SETTINGS.sesiLabel,
     sloganSistem: settings.sloganSistem?.trim() || DEFAULT_SYSTEM_SETTINGS.sloganSistem,
+    namaPkKokurikulum: settings.namaPkKokurikulum?.trim() || DEFAULT_SYSTEM_SETTINGS.namaPkKokurikulum,
     logoUrl: settings.logoUrl?.trim() || '',
     updatedAt: new Date().toISOString(),
   };
@@ -64,6 +66,21 @@ export const resetStoredSystemSettings = (): SystemSettings => {
 // ==========================================
 // PENGURUSAN UNIT KOKURIKULUM
 // ==========================================
+const OFFICIAL_UNIFORM_BY_ID = new Map(
+  INITIAL_UNITS.filter((u) => u.kategori === 'Unit Beruniform').map((u) => [u.id, u])
+);
+
+const OFFICIAL_KELAB_BY_ID = new Map(
+  INITIAL_UNITS.filter((u) => u.kategori === 'Kelab & Persatuan').map((u) => [u.id, u])
+);
+
+const OFFICIAL_SUKAN_BY_ID = new Map(
+  INITIAL_UNITS.filter((u) => u.kategori === 'Sukan & Permainan').map((u) => [u.id, u])
+);
+
+const REMOVED_UNIFORM_IDS = new Set(['ub-silat']);
+const REMOVED_KELAB_IDS = new Set(['kp-tv-madai', 'kp-sejarah-dan-patriotisme']);
+
 export const getStoredUnits = (): UnitKokurikulum[] => {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.UNITS);
@@ -75,48 +92,112 @@ export const getStoredUnits = (): UnitKokurikulum[] => {
     const list: UnitKokurikulum[] = Array.isArray(parsed) && parsed.length >= 30 ? parsed : INITIAL_UNITS;
     
     let hasChanges = false;
-    let processedList: UnitKokurikulum[] = list.map((u: UnitKokurikulum) => {
-      if (u.kodUnit === 'KP-ALAM-12' || u.nama === 'Pencinta Alam') {
+
+    // Ganti semua Unit Beruniform kepada 10 unit rasmi sahaja
+    const existingUniformMap = new Map<string, UnitKokurikulum>();
+    const currentUniforms = list.filter((u: UnitKokurikulum) => u.kategori === 'Unit Beruniform');
+    currentUniforms.forEach((u) => {
+      if (REMOVED_UNIFORM_IDS.has(u.id)) {
         hasChanges = true;
-        return { ...u, nama: 'Alam Sekitar', kodUnit: 'KP-ALAM-12' };
+        return;
       }
-      if (u.kodUnit === 'KP-KEB-10' || u.kodUnit === 'KP-ST-10' || u.nama === 'Kebudayaan') {
+      existingUniformMap.set(u.id, u);
+    });
+
+    if (currentUniforms.length !== OFFICIAL_UNIFORM_BY_ID.size) {
+      hasChanges = true;
+    }
+
+    const uniformUnits: UnitKokurikulum[] = Array.from(OFFICIAL_UNIFORM_BY_ID.values()).map((official) => {
+      const prev = existingUniformMap.get(official.id);
+      if (!prev) {
         hasChanges = true;
-        return { ...u, nama: 'Seni Tari', kodUnit: 'KP-ST-10' };
+        return official;
       }
+      if (prev.nama !== official.nama || prev.kodUnit !== official.kodUnit) {
+        hasChanges = true;
+      }
+      return {
+        ...prev,
+        nama: official.nama,
+        kodUnit: official.kodUnit,
+      };
+    });
+
+    // Ganti semua Sukan & Permainan kepada 13 unit rasmi sahaja (serta selaraskan Petanque Perdana & T6)
+    const existingSukanMap = new Map<string, UnitKokurikulum>();
+    const currentSukans = list.filter((u: UnitKokurikulum) => u.kategori === 'Sukan & Permainan');
+    currentSukans.forEach((u) => {
       if (u.id === 'sp-petanque-perdana-t6' || u.kodUnit === 'SP-PET-T6-10' || u.nama === 'Petanque Perdana & T6') {
         hasChanges = true;
-        return {
+        existingSukanMap.set('sp-petanque-perdana', {
           ...u,
           id: 'sp-petanque-perdana',
           nama: 'Petanque Perdana',
           kodUnit: 'SP-PET-10',
           warnaTema: 'indigo',
-        };
+        });
+        return;
       }
-      return u;
+      if (!OFFICIAL_SUKAN_BY_ID.has(u.id)) {
+        hasChanges = true;
+        return;
+      }
+      existingSukanMap.set(u.id, u);
     });
 
-    // Pastikan Petanque Tingkatan 6 (SP-PETT6-13) sentiasa wujud sebagai unit berasingan
-    const hasPetanqueT6 = processedList.some(
-      (u) => u.id === 'sp-petanque-tingkatan-6' || u.kodUnit === 'SP-PETT6-13' || u.nama === 'Petanque Tingkatan 6'
-    );
-    if (!hasPetanqueT6) {
+    if (currentSukans.length !== OFFICIAL_SUKAN_BY_ID.size) {
       hasChanges = true;
-      processedList.push({
-        id: 'sp-petanque-tingkatan-6',
-        nama: 'Petanque Tingkatan 6',
-        kategori: 'Sukan & Permainan',
-        guruPenyelaras: 'Belum Ditetapkan',
-        bilanganAhli: 25,
-        hariPerjumpaan: 'Rabu',
-        masaPerjumpaan: '3:30 PTG - 5:30 PTG',
-        tempatBiasa: 'Gelanggang Petanque Utama SMK Madai',
-        kodUnit: 'SP-PETT6-13',
-        warnaTema: 'blue',
-        sasaranPerjumpaan: 12,
-      });
     }
+
+    const sukanUnits: UnitKokurikulum[] = Array.from(OFFICIAL_SUKAN_BY_ID.values()).map((official) => {
+      const prev = existingSukanMap.get(official.id);
+      if (!prev) {
+        hasChanges = true;
+        return official;
+      }
+      if (prev.nama !== official.nama || prev.kodUnit !== official.kodUnit) {
+        hasChanges = true;
+      }
+      return {
+        ...prev,
+        nama: official.nama,
+        kodUnit: official.kodUnit,
+      };
+    });
+
+    // Ganti semua Kelab & Persatuan kepada 17 kelab rasmi sahaja (kekalkan bilanganAhli & penyelaras jika sepadan)
+    const existingKelabMap = new Map<string, UnitKokurikulum>();
+    const currentKelabs = list.filter((u: UnitKokurikulum) => u.kategori === 'Kelab & Persatuan');
+    currentKelabs.forEach((u) => {
+      if (REMOVED_KELAB_IDS.has(u.id)) {
+        hasChanges = true;
+        return;
+      }
+      existingKelabMap.set(u.id, u);
+    });
+
+    if (currentKelabs.length !== OFFICIAL_KELAB_BY_ID.size) {
+      hasChanges = true;
+    }
+
+    const updatedKelabList: UnitKokurikulum[] = Array.from(OFFICIAL_KELAB_BY_ID.values()).map((official) => {
+      const prev = existingKelabMap.get(official.id);
+      if (!prev) {
+        hasChanges = true;
+        return official;
+      }
+      if (prev.nama !== official.nama || prev.kodUnit !== official.kodUnit) {
+        hasChanges = true;
+      }
+      return {
+        ...prev,
+        nama: official.nama,
+        kodUnit: official.kodUnit,
+      };
+    });
+
+    const processedList: UnitKokurikulum[] = [...uniformUnits, ...updatedKelabList, ...sukanUnits];
 
     if (hasChanges) {
       localStorage.setItem(STORAGE_KEYS.UNITS, JSON.stringify(processedList));
@@ -158,8 +239,29 @@ export const getStoredStudents = (): MuridUnit[] => {
     const list = Array.isArray(parsed) ? parsed : INITIAL_STUDENTS;
     return list.map((s: MuridUnit) => {
       let kelab = s.kelabPersatuan;
-      if (kelab === 'Pencinta Alam') kelab = 'Alam Sekitar';
-      if (kelab === 'Kebudayaan') kelab = 'Seni Tari';
+      if (kelab === 'Pencinta Alam' || kelab === 'Alam Sekitar') kelab = 'Kelab Alam Sekitar';
+      if (kelab === 'Kebudayaan' || kelab === 'Seni Tari') kelab = 'Kelab Kebudayaan (Seni Tari)';
+      if (kelab === 'Doktor Muda') kelab = 'Kelab Doktor Muda';
+      if (kelab === 'Kerjaya') kelab = 'Kelab Kerjaya';
+      if (kelab === 'ICT') kelab = 'Kelab Komputer / ICT';
+      if (kelab === 'Koperasi') kelab = 'Kelab Koperasi';
+      if (kelab === 'Pencegah Jenayah') kelab = 'Kelab Pencegah Jenayah';
+      if (kelab === 'SPBT') kelab = 'Kelab SPBT';
+      if (kelab === 'Usahawan Muda') kelab = 'Kelab Usahawan Muda Pendidikan Khas';
+      if (kelab === 'Bahasa Inggeris') kelab = 'Persatuan Bahasa Inggeris';
+      if (kelab === 'Bahasa Melayu') kelab = 'Persatuan Bahasa Melayu';
+      if (kelab === 'Geografi') kelab = 'Persatuan Geografi';
+      if (kelab === 'Pendidikan Islam') kelab = 'Persatuan Pendidikan Islam';
+      if (kelab === 'PSV') kelab = 'Persatuan PSV';
+      if (kelab === 'Sejarah') kelab = 'Persatuan Sejarah';
+      if (kelab === 'STEM' || kelab === 'Persatuan STEM (Science, Technology, Engineering, Mathematics)') kelab = 'Persatuan STEM';
+
+      let uniform = s.unitBeruniform;
+      if (uniform === 'BSMM') uniform = 'Bulan Sabit Merah Malaysia (BSMM)';
+      if (uniform === 'KRS') uniform = 'Kadet Remaja Sekolah (KRS)';
+      if (uniform === 'Kadet Remaja Sekolah T6' || uniform === 'KRS T6') uniform = 'Kadet Remaja Sekolah (Tingkatan 6)';
+      if (uniform === 'KASPA') uniform = 'Kadet Sekolah Pertahanan Awam (KASPA)';
+      if (uniform === 'PPIM') uniform = 'Pergerakan Puteri Islam Malaysia (PPIM)';
 
       let sukan = s.sukanPermainan;
       let unitId = s.unitId;
@@ -176,7 +278,7 @@ export const getStoredStudents = (): MuridUnit[] => {
         }
       }
 
-      return { ...s, kelabPersatuan: kelab, sukanPermainan: sukan, unitId };
+      return { ...s, kelabPersatuan: kelab, unitBeruniform: uniform, sukanPermainan: sukan, unitId };
     });
   } catch (err) {
     console.error('Ralat membaca senarai murid dari localStorage:', err);
@@ -340,6 +442,12 @@ export const getStoredRecords = (): RekodKokurikulum[] => {
           namaUnit: 'Petanque Perdana',
         };
       }
+      if (rec.unitId === 'kp-stem' || rec.namaUnit === 'Persatuan STEM (Science, Technology, Engineering, Mathematics)') {
+        return {
+          ...rec,
+          namaUnit: 'Persatuan STEM',
+        };
+      }
       return rec;
     });
   } catch (err) {
@@ -404,7 +512,16 @@ export const getStoredTeachers = (): GuruKokurikulumItem[] => {
       return [];
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((t: GuruKokurikulumItem) => {
+      if (t.unitId === 'kp-stem' || t.namaUnit === 'Persatuan STEM (Science, Technology, Engineering, Mathematics)') {
+        return {
+          ...t,
+          namaUnit: 'Persatuan STEM',
+        };
+      }
+      return t;
+    });
   } catch (err) {
     console.error('Ralat membaca senarai guru dari localStorage:', err);
     return [];

@@ -88,11 +88,15 @@ export const Navigation: React.FC<NavigationProps> = ({
     },
   ];
 
+  const visibleNavItems = isSukokumLoggedIn
+    ? navItems
+    : navItems.filter((item) => item.id === 'tambah' || item.id === 'laporan');
+
   return (
     <nav className="bg-white border-b border-slate-200 no-print sticky top-[57px] z-20 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex space-x-1 sm:space-x-2 overflow-x-auto py-2 scrollbar-none">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (

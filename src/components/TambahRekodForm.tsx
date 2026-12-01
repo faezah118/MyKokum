@@ -146,6 +146,14 @@ const sortStudentsByTingkatanKelasNama = (list: MuridUnit[]): MuridUnit[] => {
   });
 };
 
+const getTodayLocalDateStr = (): string => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export const TambahRekodForm: React.FC<TambahRekodFormProps> = ({
   units,
   students = [],
@@ -177,7 +185,7 @@ export const TambahRekodForm: React.FC<TambahRekodFormProps> = ({
   // Pilihan Jenis Rekod: HANYA ADA 3: 'Perjumpaan Mingguan' | 'Penglibatan' | 'Pencapaian'
   const [jenisRekod, setJenisRekod] = useState<'Perjumpaan Mingguan' | 'Penglibatan' | 'Pencapaian'>('Perjumpaan Mingguan');
   const [peringkat, setPeringkat] = useState<PeringkatAktiviti>('Sekolah');
-  const [tarikh, setTarikh] = useState<string>('2027-09-23');
+  const [tarikh, setTarikh] = useState<string>(() => getTodayLocalDateStr());
   const [masaMula, setMasaMula] = useState<string>('14:30');
   const [masaTamat, setMasaTamat] = useState<string>('16:30');
   const [tempat, setTempat] = useState<string>('');
@@ -254,6 +262,13 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
   const [namaPelapor, setNamaPelapor] = useState<string>('');
   const [jawatanPelapor, setJawatanPelapor] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Pastikan tarikh pilihan sentiasa memaparkan tarikh semasa bagi rekod baharu
+  useEffect(() => {
+    if (!editingRecord) {
+      setTarikh(getTodayLocalDateStr());
+    }
+  }, [editingRecord, isSukokumLoggedIn]);
 
   // Initial load or unit change
   useEffect(() => {
@@ -658,7 +673,7 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
     setTajukAktiviti(`Perjumpaan Mingguan & Amali Asas ${activeUnit.nama}`);
     setJenisRekod('Perjumpaan Mingguan');
     setPeringkat('Sekolah');
-    setTarikh('2027-09-23');
+    setTarikh(getTodayLocalDateStr());
     setMasaMula('14:30');
     setMasaTamat('16:30');
     setTempat(activeUnit.tempatBiasa || 'Dewan Perdana SMK Madai');
@@ -738,7 +753,7 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
       kategoriUnit: activeUnit ? activeUnit.kategori : 'Kelab & Persatuan',
       jenisRekod,
       tajukAktiviti: tajukAktiviti.trim(),
-      tarikh,
+      tarikh: tarikh || getTodayLocalDateStr(),
       masaMula,
       masaTamat,
       tempat: tempat.trim(),
@@ -873,21 +888,21 @@ CREATE POLICY "Public Update gambarpic" ON storage.objects FOR UPDATE TO public 
                 onChange={(e) => handleUnitChange(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 text-xs font-medium bg-white focus:ring-2 focus:ring-blue-500"
               >
-                <optgroup label="Unit Beruniform (11 Unit)">
+                <optgroup label={`Unit Beruniform (${units.filter((u) => u.kategori === 'Unit Beruniform').length} Unit)`}>
                   {units.filter((u) => u.kategori === 'Unit Beruniform').map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.nama} ({u.kodUnit})
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="Kelab & Persatuan (18 Unit)">
+                <optgroup label={`Kelab & Persatuan (${units.filter((u) => u.kategori === 'Kelab & Persatuan').length} Unit)`}>
                   {units.filter((u) => u.kategori === 'Kelab & Persatuan').map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.nama} ({u.kodUnit})
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label="Sukan & Permainan (12 Unit)">
+                <optgroup label={`Sukan & Permainan (${units.filter((u) => u.kategori === 'Sukan & Permainan').length} Unit)`}>
                   {units.filter((u) => u.kategori === 'Sukan & Permainan').map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.nama} ({u.kodUnit})

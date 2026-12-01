@@ -17,7 +17,8 @@ import {
   Save,
   Image as ImageIcon,
   Type,
-  RefreshCw
+  RefreshCw,
+  UserCheck
 } from 'lucide-react';
 import { SystemSettings } from '../types';
 import { DEFAULT_SYSTEM_SETTINGS } from '../utils/storage';
@@ -101,6 +102,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [namaSekolah, setNamaSekolah] = useState<string>(systemSettings.namaSekolah);
   const [sesiLabel, setSesiLabel] = useState<string>(systemSettings.sesiLabel);
   const [sloganSistem, setSloganSistem] = useState<string>(systemSettings.sloganSistem);
+  const [namaPkKokurikulum, setNamaPkKokurikulum] = useState<string>(
+    systemSettings.namaPkKokurikulum || DEFAULT_SYSTEM_SETTINGS.namaPkKokurikulum
+  );
   const [logoUrl, setLogoUrl] = useState<string>(systemSettings.logoUrl);
   const [isUploadingLogo, setIsUploadingLogo] = useState<boolean>(false);
   const [isSavingSettings, setIsSavingSettings] = useState<boolean>(false);
@@ -112,6 +116,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     setNamaSekolah(systemSettings.namaSekolah);
     setSesiLabel(systemSettings.sesiLabel);
     setSloganSistem(systemSettings.sloganSistem);
+    setNamaPkKokurikulum(systemSettings.namaPkKokurikulum || DEFAULT_SYSTEM_SETTINGS.namaPkKokurikulum);
     setLogoUrl(systemSettings.logoUrl);
   }, [systemSettings]);
 
@@ -207,11 +212,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         namaSekolah: namaSekolah.trim() || DEFAULT_SYSTEM_SETTINGS.namaSekolah,
         sesiLabel: sesiLabel.trim() || DEFAULT_SYSTEM_SETTINGS.sesiLabel,
         sloganSistem: sloganSistem.trim() || DEFAULT_SYSTEM_SETTINGS.sloganSistem,
+        namaPkKokurikulum: namaPkKokurikulum.trim() || DEFAULT_SYSTEM_SETTINGS.namaPkKokurikulum,
         logoUrl: logoUrl.trim(),
       });
       setSettingsFeedback({
         type: 'success',
-        text: 'Logo dan nama sistem berjaya dikemaskini dan disimpan.',
+        text: 'Tetapan sistem, logo, dan nama PK Kokurikulum berjaya dikemaskini dan disimpan.',
       });
     } catch {
       setSettingsFeedback({
@@ -467,6 +473,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     placeholder="Contoh: Sistem Berpusat Kokurikulum SMK Madai..."
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-transparent"
                   />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                    <UserCheck className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Nama Guru Penolong Kanan Kokurikulum</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={namaPkKokurikulum}
+                    onChange={(e) => setNamaPkKokurikulum(e.target.value)}
+                    placeholder="Contoh: ABDUL RAHMAN BIN BEDDU"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold uppercase text-slate-900 focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Nama ini akan dipaparkan pada ruangan pengesahan One Page Report (OPR) dan Buku Laporan Tahunan Kokurikulum.
+                  </p>
                 </div>
               </div>
 

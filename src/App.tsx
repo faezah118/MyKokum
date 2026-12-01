@@ -102,7 +102,7 @@ export default function App() {
       console.warn('Storage error:', e);
     }
     showToast('Anda telah log keluar daripada sesi SU Kokum.');
-    if (activeTab === 'login') {
+    if (activeTab !== 'tambah' && activeTab !== 'laporan') {
       setActiveTab('laporan');
     }
   };
@@ -679,8 +679,8 @@ export default function App() {
           />
         )}
 
-        {/* Tab 3: Senarai Murid Mengikut Unit Kokurikulum */}
-        {activeTab === 'senarai' && (
+        {/* Tab 3: Senarai Murid Mengikut Unit Kokurikulum (SU Kokum sahaja) */}
+        {isSukokumLoggedIn && activeTab === 'senarai' && (
           <SenaraiUnitView
             units={units}
             records={records}
@@ -701,8 +701,8 @@ export default function App() {
           />
         )}
 
-        {/* Tab 4: Senarai Guru Kokurikulum (Supabase Sahaja) */}
-        {activeTab === 'guru' && (
+        {/* Tab 4: Senarai Guru Kokurikulum (SU Kokum sahaja) */}
+        {isSukokumLoggedIn && activeTab === 'guru' && (
           <SenaraiGuruView
             units={units}
             records={records}
@@ -727,8 +727,8 @@ export default function App() {
           />
         )}
 
-        {/* Tab 5: Analisis SU Kokum */}
-        {activeTab === 'analisis' && (
+        {/* Tab 5: Analisis SU Kokum (SU Kokum sahaja) */}
+        {isSukokumLoggedIn && activeTab === 'analisis' && (
           <AnalisisDashboard
             records={records}
             units={units}
@@ -749,8 +749,8 @@ export default function App() {
           />
         )}
 
-        {/* Tab 6: Takwim Kokurikulum (Carta Gantt) */}
-        {activeTab === 'takwim' && (
+        {/* Tab 6: Takwim Kokurikulum (SU Kokum sahaja) */}
+        {isSukokumLoggedIn && activeTab === 'takwim' && (
           <TakwimView
             records={records}
             units={units}
@@ -763,8 +763,8 @@ export default function App() {
           />
         )}
 
-        {/* Tab 7: Carian Pantas Rekod */}
-        {activeTab === 'carian' && (
+        {/* Tab 7: Carian Pantas Rekod (SU Kokum sahaja) */}
+        {isSukokumLoggedIn && activeTab === 'carian' && (
           <CarianView
             records={records}
             units={units}

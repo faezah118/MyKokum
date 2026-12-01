@@ -644,7 +644,7 @@ export const AnalisisDashboard: React.FC<AnalisisDashboardProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="px-2 py-0.5 rounded-md bg-emerald-200/70 text-emerald-900 text-[10px] font-extrabold uppercase tracking-wider">
-                  11 Unit Beruniform
+                  {units.filter((u) => u.kategori === 'Unit Beruniform').length} Unit Beruniform
                 </span>
                 <span className="text-xs font-bold text-emerald-800">
                   {uniformStudentsCount} Murid Didaftar
@@ -655,7 +655,7 @@ export const AnalisisDashboard: React.FC<AnalisisDashboardProps> = ({
                 <span>Unit Beruniform</span>
               </h4>
               <p className="text-[11px] text-slate-600 leading-relaxed">
-                KRS, Kadet Bomba, Pengakap, BSMM, KASPA, Pandu Puteri, Silat, PPIM, Kadet Polis, KRS T6, Pengakap PPKI.
+                BSMM, Kadet Bomba, Kadet Polis, KRS, Kadet Remaja Sekolah (Tingkatan 6), KASPA, Pandu Puteri, Pengakap, Pengakap PPKI, PPIM.
               </p>
               <div className="pt-1">
                 <span className="inline-block text-[10px] px-2 py-0.5 rounded bg-emerald-100/80 text-emerald-900 font-bold border border-emerald-200 font-mono">
@@ -679,7 +679,7 @@ export const AnalisisDashboard: React.FC<AnalisisDashboardProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="px-2 py-0.5 rounded-md bg-blue-200/70 text-blue-900 text-[10px] font-extrabold uppercase tracking-wider">
-                  18 Kelab & Persatuan
+                  {units.filter((u) => u.kategori === 'Kelab & Persatuan').length} Kelab & Persatuan
                 </span>
                 <span className="text-xs font-bold text-blue-800">
                   {kelabStudentsCount} Murid Didaftar
@@ -690,7 +690,7 @@ export const AnalisisDashboard: React.FC<AnalisisDashboardProps> = ({
                 <span>Kelab & Persatuan</span>
               </h4>
               <p className="text-[11px] text-slate-600 leading-relaxed">
-                STEM, Bahasa Melayu, BI, Sejarah, Geografi, ICT, PSV, Kerjaya, Alam Sekitar, Doktor Muda, TV Madai, dan lain-lain.
+                Kelab Alam Sekitar, Kelab Doktor Muda, Kelab Malaysiaku, Persatuan STEM, Persatuan Bahasa Melayu, dan lain-lain.
               </p>
               <div className="pt-1">
                 <span className="inline-block text-[10px] px-2 py-0.5 rounded bg-blue-100/80 text-blue-900 font-bold border border-blue-200 font-mono">
@@ -714,7 +714,7 @@ export const AnalisisDashboard: React.FC<AnalisisDashboardProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="px-2 py-0.5 rounded-md bg-rose-200/70 text-rose-900 text-[10px] font-extrabold uppercase tracking-wider">
-                  13 Sukan & Permainan
+                  {units.filter((u) => u.kategori === 'Sukan & Permainan').length} Sukan & Permainan
                 </span>
                 <span className="text-xs font-bold text-rose-800">
                   {sukanStudentsCount} Murid Didaftar
@@ -725,7 +725,7 @@ export const AnalisisDashboard: React.FC<AnalisisDashboardProps> = ({
                 <span>Sukan & Permainan</span>
               </h4>
               <p className="text-[11px] text-slate-600 leading-relaxed">
-                Badminton, Bola Sepak, Bola Jaring, Bola Tampar, Olahraga, Catur, Sepak Takraw, Pingpong, Petanque PPKI, Petanque Perdana, Petanque T6, Memanah.
+                Badminton, Bola Baling, Bola Jaring, Bola Sepak, Bola Tampar, Catur, Memanah, Olahraga, Petanque Perdana, Petanque PPKI, Petanque Tingkatan 6, Pingpong, Sepak Takraw.
               </p>
               <div className="pt-1">
                 <span className="inline-block text-[10px] px-2 py-0.5 rounded bg-rose-100/80 text-rose-900 font-bold border border-rose-200 font-mono">

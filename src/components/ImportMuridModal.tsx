@@ -105,18 +105,16 @@ export const ImportMuridModal: React.FC<ImportMuridModalProps> = ({
       if (clean.includes('kaspa') || clean.includes('pertahanan awam') || clean.includes('jpa3')) return targetPool.find((u) => u.id === 'ub-kaspa');
       if (clean.includes('polis')) return targetPool.find((u) => u.id === 'ub-kadet-polis');
       if (clean.includes('pandu puteri') || clean.includes('girl guide')) return targetPool.find((u) => u.id === 'ub-pandu-puteri');
-      if (clean.includes('krs t6') || clean.includes('remaja sekolah t6')) return targetPool.find((u) => u.id === 'ub-kadet-remaja-sekolah-t6');
+      if (clean.includes('krs t6') || clean.includes('remaja sekolah t6') || clean.includes('tingkatan 6')) return targetPool.find((u) => u.id === 'ub-kadet-remaja-sekolah-t6');
       if (clean.includes('krs') || clean.includes('kadet remaja')) return targetPool.find((u) => u.id === 'ub-krs');
       if (clean.includes('bsmm') || clean.includes('pbsm') || clean.includes('sabit merah') || clean.includes('red crescent')) return targetPool.find((u) => u.id === 'ub-bsmm');
       if (clean.includes('ppim') || clean.includes('puteri islam')) return targetPool.find((u) => u.id === 'ub-ppim');
-      if (clean.includes('silat') || clean.includes('gayong') || clean.includes('cekak')) return targetPool.find((u) => u.id === 'ub-silat');
     }
 
     if (category === 'Kelab & Persatuan') {
       if (clean === 'bm' || clean.includes('bahasa melayu') || clean.includes('melayu')) return targetPool.find((u) => u.id === 'kp-bahasa-melayu');
       if (clean === 'bi' || clean.includes('bahasa inggeris') || clean.includes('english')) return targetPool.find((u) => u.id === 'kp-bahasa-inggeris');
-      if (clean.includes('stem') || clean.includes('sains')) return targetPool.find((u) => u.id === 'kp-stem');
-      if (clean.includes('patriotisme') || clean.includes('sejarah dan patriotisme')) return targetPool.find((u) => u.id === 'kp-sejarah-dan-patriotisme');
+      if (clean.includes('stem') || clean.includes('science') || clean.includes('engeneering') || clean.includes('engineering') || clean.includes('sains')) return targetPool.find((u) => u.id === 'kp-stem');
       if (clean.includes('sejarah')) return targetPool.find((u) => u.id === 'kp-sejarah');
       if (clean.includes('geografi') || clean.includes('geo')) return targetPool.find((u) => u.id === 'kp-geografi');
       if (clean.includes('islam') || clean.includes('pai') || clean.includes('agama')) return targetPool.find((u) => u.id === 'kp-pendidikan-islam');
@@ -128,9 +126,9 @@ export const ImportMuridModal: React.FC<ImportMuridModalProps> = ({
       if (clean.includes('alam sekitar') || clean.includes('pencinta alam') || clean.includes('alam') || clean.includes('lestari')) return targetPool.find((u) => u.kodUnit === 'KP-ALAM-12' || u.id === 'kp-pencinta-alam' || u.nama.toLowerCase().includes('alam'));
       if (clean.includes('doktor') || clean.includes('doktor muda') || clean.includes('kesihatan')) return targetPool.find((u) => u.id === 'kp-doktor-muda');
       if (clean.includes('koperasi') || clean.includes('koperasi sekolah')) return targetPool.find((u) => u.id === 'kp-koperasi');
+      if (clean.includes('malaysiaku') || clean.includes('malaysia')) return targetPool.find((u) => u.id === 'kp-malaysiaku');
       if (clean.includes('jenayah') || clean.includes('kpj') || clean.includes('pencegah jenayah')) return targetPool.find((u) => u.id === 'kp-pencegah-jenayah');
-      if (clean.includes('usahawan') || clean.includes('keusahawanan') || clean.includes('usahawan muda')) return targetPool.find((u) => u.id === 'kp-usahawan-muda');
-      if (clean.includes('tv') || clean.includes('madai') || clean.includes('media') || clean.includes('penyiaran')) return targetPool.find((u) => u.id === 'kp-tv-madai');
+      if (clean.includes('usahawan') || clean.includes('keusahawanan') || clean.includes('pendidikan khas')) return targetPool.find((u) => u.id === 'kp-usahawan-muda');
     }
 
     if (category === 'Sukan & Permainan') {
@@ -466,10 +464,10 @@ export const ImportMuridModal: React.FC<ImportMuridModalProps> = ({
         noKp: '120101-12-9911',
         kelas: '1 Cekal',
         kelabNamaRaw: 'Sejarah',
-        uniformNamaRaw: 'Silat',
+        uniformNamaRaw: 'Kadet Polis',
         sukanNamaRaw: 'Sepak Takraw',
         kelabUnit: matchUnit('Sejarah', 'Kelab & Persatuan'),
-        uniformUnit: matchUnit('Silat', 'Unit Beruniform'),
+        uniformUnit: matchUnit('Kadet Polis', 'Unit Beruniform'),
         sukanUnit: matchUnit('Sepak Takraw', 'Sukan & Permainan'),
         jantina: 'Lelaki',
         isValid: true,
@@ -519,7 +517,7 @@ export const ImportMuridModal: React.FC<ImportMuridModalProps> = ({
       "Nurul Huda binti Bahrin,100808-12-4400,3 Bestari,Pendidikan Islam,PPIM,Olahraga\n" +
       "Calvin Lee Wei Shen,110505-12-3344,2 Amanah,Bahasa Inggeris,KRS,Catur\n" +
       "Dayang Siti Aminah binti Kassim,110912-12-7755,2 Dedikasi,Doktor Muda,BSMM,Bola Tampar\n" +
-      "Muhammad Aliff Haikal bin Shahril,120101-12-9911,1 Cekal,Sejarah,Silat,Sepak Takraw\n" +
+      "Muhammad Aliff Haikal bin Shahril,120101-12-9911,1 Cekal,Sejarah,Kadet Polis,Sepak Takraw\n" +
       "Puteri Nur Balqis binti Mazlan,120414-12-6633,1 Bestari,Alam Sekitar,KASPA,Petanque Perdana\n" +
       "Shahril Nizam bin Kassim,070520-12-7811,6 Atas Sastera 2,STEM,KRS T6,Petanque Tingkatan 6\n";
 
@@ -731,7 +729,7 @@ export const ImportMuridModal: React.FC<ImportMuridModalProps> = ({
                   <span>Lajur 4</span>
                 </div>
                 <div className="font-extrabold text-slate-900 mt-0.5">kelab persatuan</div>
-                <div className="text-[10px] text-slate-500 truncate">18 Unit Kelab</div>
+                <div className="text-[10px] text-slate-500 truncate">{kelabUnits.length} Unit Kelab</div>
               </div>
 
               <div className="bg-white p-2.5 rounded-xl border border-blue-200/70 shadow-2xs">
@@ -740,7 +738,7 @@ export const ImportMuridModal: React.FC<ImportMuridModalProps> = ({
                   <span>Lajur 5</span>
                 </div>
                 <div className="font-extrabold text-slate-900 mt-0.5">unit beruniform</div>
-                <div className="text-[10px] text-slate-500 truncate">11 Badan Uniform</div>
+                <div className="text-[10px] text-slate-500 truncate">{uniformUnits.length} Badan Uniform</div>
               </div>
 
               <div className="bg-white p-2.5 rounded-xl border border-blue-200/70 shadow-2xs">
@@ -749,7 +747,7 @@ export const ImportMuridModal: React.FC<ImportMuridModalProps> = ({
                   <span>Lajur 6</span>
                 </div>
                 <div className="font-extrabold text-slate-900 mt-0.5">sukan permainan</div>
-                <div className="text-[10px] text-slate-500 truncate">12 Unit Sukan</div>
+                <div className="text-[10px] text-slate-500 truncate">{sukanUnits.length} Unit Sukan</div>
               </div>
             </div>
           </div>

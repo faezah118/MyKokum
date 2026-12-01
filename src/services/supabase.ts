@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { RekodKokurikulum, UnitKokurikulum, MuridUnit, GuruKokurikulumItem, SystemSettings } from '../types';
+import { INITIAL_UNITS } from '../data/initialData';
 
 // Konfigurasi Supabase projek faezah118 (MyKokum SMK Madai)
 const DEFAULT_SUPABASE_URL = 'https://tyidfdplrirkfpjmnjoz.supabase.co';
@@ -280,6 +281,18 @@ export const deleteClassesWithoutStudentsFromSupabase = async (): Promise<{
 // ==========================================
 // PENGURUSAN UNIT KOKURIKULUM (SUPABASE)
 // ==========================================
+const OFFICIAL_UNIFORM_UNITS = INITIAL_UNITS.filter((u) => u.kategori === 'Unit Beruniform');
+const OFFICIAL_UNIFORM_MAP = new Map(OFFICIAL_UNIFORM_UNITS.map((u) => [u.id, u]));
+const REMOVED_UNIFORM_IDS = new Set(['ub-silat']);
+
+const OFFICIAL_KELAB_UNITS = INITIAL_UNITS.filter((u) => u.kategori === 'Kelab & Persatuan');
+const OFFICIAL_KELAB_MAP = new Map(OFFICIAL_KELAB_UNITS.map((u) => [u.id, u]));
+const REMOVED_KELAB_IDS = new Set(['kp-tv-madai', 'kp-sejarah-dan-patriotisme']);
+
+const OFFICIAL_SUKAN_UNITS = INITIAL_UNITS.filter((u) => u.kategori === 'Sukan & Permainan');
+const OFFICIAL_SUKAN_MAP = new Map(OFFICIAL_SUKAN_UNITS.map((u) => [u.id, u]));
+const ALL_OFFICIAL_UNIT_IDS = new Set(INITIAL_UNITS.map((u) => u.id));
+
 export const fetchUnitsFromSupabase = async (): Promise<UnitKokurikulum[] | null> => {
   try {
     const { data, error } = await supabase.from('units').select('*');
@@ -289,22 +302,24 @@ export const fetchUnitsFromSupabase = async (): Promise<UnitKokurikulum[] | null
     }
     if (!data || data.length === 0) return [];
 
-    const mappedUnits: UnitKokurikulum[] = data.map((item) => {
+    const cloudUniformById = new Map<string, UnitKokurikulum>();
+    const cloudKelabById = new Map<string, UnitKokurikulum>();
+    const cloudSukanById = new Map<string, UnitKokurikulum>();
+
+    data.forEach((item) => {
       let nama = item.nama;
       let kodUnit = item.kod_unit || item.kodUnit || item.id;
       let warnaTema = item.warna_tema || item.warnaTema || 'blue';
       let id = item.id;
 
-      if (kodUnit === 'KP-ALAM-12' || item.nama === 'Pencinta Alam') {
-        nama = 'Alam Sekitar';
-        kodUnit = 'KP-ALAM-12';
-        warnaTema = 'emerald';
+      if (REMOVED_KELAB_IDS.has(id) || nama === 'TV Madai' || nama === 'Sejarah dan Patriotisme') {
+        return;
       }
-      if (kodUnit === 'KP-KEB-10' || kodUnit === 'KP-ST-10' || item.nama === 'Kebudayaan') {
-        nama = 'Seni Tari';
-        kodUnit = 'KP-ST-10';
-        warnaTema = 'rose';
+
+      if (REMOVED_UNIFORM_IDS.has(id) || nama === 'Silat') {
+        return;
       }
+
       if (id === 'sp-petanque-perdana-t6' || kodUnit === 'SP-PET-T6-10' || item.nama === 'Petanque Perdana & T6') {
         id = 'sp-petanque-perdana';
         nama = 'Petanque Perdana';
@@ -312,7 +327,7 @@ export const fetchUnitsFromSupabase = async (): Promise<UnitKokurikulum[] | null
         warnaTema = 'indigo';
       }
 
-      return {
+      const unitObj: UnitKokurikulum = {
         id,
         nama,
         kategori: item.kategori,
@@ -325,29 +340,51 @@ export const fetchUnitsFromSupabase = async (): Promise<UnitKokurikulum[] | null
         warnaTema,
         sasaranPerjumpaan: item.sasaran_perjumpaan ?? item.sasaranPerjumpaan ?? 12,
       };
+
+      if (unitObj.kategori === 'Unit Beruniform') {
+        const official = OFFICIAL_UNIFORM_MAP.get(unitObj.id);
+        if (official) {
+          cloudUniformById.set(unitObj.id, {
+            ...unitObj,
+            nama: official.nama,
+            kodUnit: official.kodUnit,
+          });
+        }
+      } else if (unitObj.kategori === 'Kelab & Persatuan') {
+        const official = OFFICIAL_KELAB_MAP.get(unitObj.id);
+        if (official) {
+          cloudKelabById.set(unitObj.id, {
+            ...unitObj,
+            nama: official.nama,
+            kodUnit: official.kodUnit,
+          });
+        }
+      } else if (unitObj.kategori === 'Sukan & Permainan') {
+        const official = OFFICIAL_SUKAN_MAP.get(unitObj.id);
+        if (official) {
+          cloudSukanById.set(unitObj.id, {
+            ...unitObj,
+            nama: official.nama,
+            kodUnit: official.kodUnit,
+          });
+        }
+      }
     });
 
-    // Pastikan Petanque Tingkatan 6 wujud dalam senarai unit
-    const hasPetT6 = mappedUnits.some(
-      (u) => u.id === 'sp-petanque-tingkatan-6' || u.kodUnit === 'SP-PETT6-13' || u.nama === 'Petanque Tingkatan 6'
-    );
-    if (!hasPetT6) {
-      mappedUnits.push({
-        id: 'sp-petanque-tingkatan-6',
-        nama: 'Petanque Tingkatan 6',
-        kategori: 'Sukan & Permainan',
-        guruPenyelaras: 'Belum Ditetapkan',
-        bilanganAhli: 25,
-        hariPerjumpaan: 'Rabu',
-        masaPerjumpaan: '3:30 PTG - 5:30 PTG',
-        tempatBiasa: 'Gelanggang Petanque Utama SMK Madai',
-        kodUnit: 'SP-PETT6-13',
-        warnaTema: 'blue',
-        sasaranPerjumpaan: 12,
-      });
-    }
+    // Gabungkan 10 Unit Beruniform rasmi, 17 Kelab & Persatuan rasmi, dan 13 Sukan & Permainan rasmi
+    const mergedUniformUnits: UnitKokurikulum[] = OFFICIAL_UNIFORM_UNITS.map((official) => {
+      return cloudUniformById.get(official.id) || official;
+    });
 
-    return mappedUnits;
+    const mergedKelabUnits: UnitKokurikulum[] = OFFICIAL_KELAB_UNITS.map((official) => {
+      return cloudKelabById.get(official.id) || official;
+    });
+
+    const mergedSukanUnits: UnitKokurikulum[] = OFFICIAL_SUKAN_UNITS.map((official) => {
+      return cloudSukanById.get(official.id) || official;
+    });
+
+    return [...mergedUniformUnits, ...mergedKelabUnits, ...mergedSukanUnits];
   } catch (err) {
     console.error('Ralat fetch units dari Supabase:', err);
     return null;
@@ -356,85 +393,68 @@ export const fetchUnitsFromSupabase = async (): Promise<UnitKokurikulum[] | null
 
 export const syncUnitRenamesInSupabase = async (): Promise<void> => {
   try {
-    // 1. Kemaskini Alam Sekitar
-    await supabase
-      .from('units')
-      .update({ nama: 'Alam Sekitar', kod_unit: 'KP-ALAM-12' })
-      .or('kod_unit.eq.KP-ALAM-12,nama.eq.Pencinta Alam');
-
-    await supabase
-      .from('records')
-      .update({ nama_unit: 'Alam Sekitar' })
-      .eq('nama_unit', 'Pencinta Alam');
-
-    // 2. Kemaskini Seni Tari (KP-ST-10)
-    await supabase
-      .from('units')
-      .update({ nama: 'Seni Tari', kod_unit: 'KP-ST-10' })
-      .or('kod_unit.eq.KP-KEB-10,kod_unit.eq.KP-ST-10,nama.eq.Kebudayaan');
-
-    await supabase
-      .from('records')
-      .update({ nama_unit: 'Seni Tari' })
-      .eq('nama_unit', 'Kebudayaan');
-
-    // 3. Kemaskini Petanque Perdana (SP-PET-10) & Petanque Tingkatan 6 (SP-PETT6-13)
-    await supabase
-      .from('units')
-      .update({ id: 'sp-petanque-perdana', nama: 'Petanque Perdana', kod_unit: 'SP-PET-10' })
-      .or('kod_unit.eq.SP-PET-T6-10,nama.eq.Petanque Perdana & T6,id.eq.sp-petanque-perdana-t6');
-
+    // 1. Kemaskini rekod lama Petanque Perdana & T6 -> Petanque Perdana sebelum pemadaman unit tidak rasmi
     await supabase
       .from('records')
       .update({ nama_unit: 'Petanque Perdana', unit_id: 'sp-petanque-perdana' })
       .or('nama_unit.eq.Petanque Perdana & T6,unit_id.eq.sp-petanque-perdana-t6');
 
-    // Pastikan kedua-dua unit didaftarkan
-    await supabase.from('units').upsert({
-      id: 'sp-petanque-perdana',
-      nama: 'Petanque Perdana',
-      kategori: 'Sukan & Permainan',
-      guru_penyelaras: 'Belum Ditetapkan',
-      bilangan_ahli: 30,
-      hari_perjumpaan: 'Rabu',
-      masa_perjumpaan: '3:30 PTG - 5:30 PTG',
-      tempat_biasa: 'Gelanggang Petanque Utama SMK Madai',
-      kod_unit: 'SP-PET-10',
-      warna_tema: 'indigo',
-      sasaran_perjumpaan: 12,
-    });
-
-    await supabase.from('units').upsert({
-      id: 'sp-petanque-tingkatan-6',
-      nama: 'Petanque Tingkatan 6',
-      kategori: 'Sukan & Permainan',
-      guru_penyelaras: 'Belum Ditetapkan',
-      bilangan_ahli: 25,
-      hari_perjumpaan: 'Rabu',
-      masa_perjumpaan: '3:30 PTG - 5:30 PTG',
-      tempat_biasa: 'Gelanggang Petanque Utama SMK Madai',
-      kod_unit: 'SP-PETT6-13',
-      warna_tema: 'blue',
-      sasaran_perjumpaan: 12,
-    });
-
     try {
-      await supabase
-        .from('teachers')
-        .update({ nama_unit: 'Alam Sekitar' })
-        .eq('nama_unit', 'Pencinta Alam');
-
-      await supabase
-        .from('teachers')
-        .update({ nama_unit: 'Seni Tari' })
-        .eq('nama_unit', 'Kebudayaan');
-
       await supabase
         .from('teachers')
         .update({ nama_unit: 'Petanque Perdana', unit_id: 'sp-petanque-perdana' })
         .or('nama_unit.eq.Petanque Perdana & T6,unit_id.eq.sp-petanque-perdana-t6');
     } catch {
       // Abaikan jika tiada teachers table
+    }
+
+    // 2. Padam unit yang tidak termasuk dalam senarai rasmi sekolah
+    const { data: existingRows } = await supabase.from('units').select('id');
+    const obsoleteIds = (existingRows || [])
+      .map((r: { id: string }) => r.id)
+      .filter((id: string) => !ALL_OFFICIAL_UNIT_IDS.has(id));
+
+    const idsToDelete = Array.from(
+      new Set([
+        'kp-tv-madai',
+        'kp-sejarah-dan-patriotisme',
+        'ub-silat',
+        'sp-petanque-perdana-t6',
+        ...obsoleteIds,
+      ])
+    );
+
+    if (idsToDelete.length > 0) {
+      await supabase.from('units').delete().in('id', idsToDelete);
+    }
+
+    // 3. Selaraskan kesemua 10 Unit Beruniform, 17 Kelab & Persatuan, dan 13 Sukan & Permainan rasmi
+    for (const unit of [...OFFICIAL_UNIFORM_UNITS, ...OFFICIAL_KELAB_UNITS, ...OFFICIAL_SUKAN_UNITS]) {
+      await supabase.from('units').upsert({
+        id: unit.id,
+        nama: unit.nama,
+        kategori: unit.kategori,
+        kod_unit: unit.kodUnit,
+        hari_perjumpaan: unit.hariPerjumpaan,
+        masa_perjumpaan: unit.masaPerjumpaan,
+        tempat_biasa: unit.tempatBiasa,
+        warna_tema: unit.warnaTema,
+        sasaran_perjumpaan: unit.sasaranPerjumpaan,
+      });
+
+      await supabase
+        .from('records')
+        .update({ nama_unit: unit.nama })
+        .eq('unit_id', unit.id);
+
+      try {
+        await supabase
+          .from('teachers')
+          .update({ nama_unit: unit.nama })
+          .eq('unit_id', unit.id);
+      } catch {
+        // Abaikan jika tiada teachers table
+      }
     }
   } catch (err) {
     console.warn('Ralat menyegerak pembaharuan nama unit ke Supabase:', err);
@@ -864,29 +884,7 @@ export const uploadSystemLogoToSupabase = async (
 };
 
 export const fetchSystemSettingsFromSupabase = async (): Promise<SystemSettings | null> => {
-  // 1. Cuba baca daripada jadual 'system_settings' jika wujud
-  try {
-    const { data, error } = await supabase
-      .from('system_settings')
-      .select('*')
-      .eq('id', 'global')
-      .maybeSingle();
-
-    if (!error && data) {
-      return {
-        namaSistem: data.nama_sistem || 'MyKokum+',
-        namaSekolah: data.nama_sekolah || 'SMK Madai',
-        sesiLabel: data.sesi_label || 'Sesi 2027',
-        sloganSistem: data.slogan_sistem || 'Sistem Berpusat Kokurikulum SMK Madai • Rekod Aktiviti, OPR & Senarai Murid',
-        logoUrl: data.logo_url || '',
-        updatedAt: data.updated_at || data.created_at,
-      };
-    }
-  } catch {
-    // Abaikan jika jadual system_settings belum dicipta
-  }
-
-  // 2. Fallback: baca fail JSON dari bucket gambarpic (branding/system_settings.json)
+  let storageJson: Partial<SystemSettings> | null = null;
   try {
     const { data: publicUrlData } = supabase.storage
       .from(SUPABASE_STORAGE_BUCKET)
@@ -898,20 +896,57 @@ export const fetchSystemSettingsFromSupabase = async (): Promise<SystemSettings 
       });
       if (response.ok) {
         const json = await response.json();
-        if (json && typeof json === 'object' && json.namaSistem) {
-          return {
-            namaSistem: json.namaSistem || 'MyKokum+',
-            namaSekolah: json.namaSekolah || 'SMK Madai',
-            sesiLabel: json.sesiLabel || 'Sesi 2027',
-            sloganSistem: json.sloganSistem || 'Sistem Berpusat Kokurikulum SMK Madai • Rekod Aktiviti, OPR & Senarai Murid',
-            logoUrl: json.logoUrl || '',
-            updatedAt: json.updatedAt,
-          };
+        if (json && typeof json === 'object') {
+          storageJson = json;
         }
       }
     }
   } catch {
     // Abaikan jika fail JSON belum wujud
+  }
+
+  // 1. Cuba baca daripada jadual 'system_settings' jika wujud
+  try {
+    const { data, error } = await supabase
+      .from('system_settings')
+      .select('*')
+      .eq('id', 'global')
+      .maybeSingle();
+
+    if (!error && data) {
+      return {
+        namaSistem: data.nama_sistem || storageJson?.namaSistem || 'MyKokum+',
+        namaSekolah: data.nama_sekolah || storageJson?.namaSekolah || 'SMK Madai',
+        sesiLabel: data.sesi_label || storageJson?.sesiLabel || 'Sesi 2027',
+        sloganSistem:
+          data.slogan_sistem ||
+          storageJson?.sloganSistem ||
+          'Sistem Berpusat Kokurikulum SMK Madai • Rekod Aktiviti, OPR & Senarai Murid',
+        namaPkKokurikulum:
+          data.nama_pk_kokurikulum ||
+          storageJson?.namaPkKokurikulum ||
+          'ABDUL RAHMAN BIN BEDDU',
+        logoUrl: data.logo_url || storageJson?.logoUrl || '',
+        updatedAt: data.updated_at || data.created_at || storageJson?.updatedAt,
+      };
+    }
+  } catch {
+    // Abaikan jika jadual system_settings belum dicipta
+  }
+
+  // 2. Fallback: guna fail JSON dari bucket gambarpic (branding/system_settings.json)
+  if (storageJson && storageJson.namaSistem) {
+    return {
+      namaSistem: storageJson.namaSistem || 'MyKokum+',
+      namaSekolah: storageJson.namaSekolah || 'SMK Madai',
+      sesiLabel: storageJson.sesiLabel || 'Sesi 2027',
+      sloganSistem:
+        storageJson.sloganSistem ||
+        'Sistem Berpusat Kokurikulum SMK Madai • Rekod Aktiviti, OPR & Senarai Murid',
+      namaPkKokurikulum: storageJson.namaPkKokurikulum || 'ABDUL RAHMAN BIN BEDDU',
+      logoUrl: storageJson.logoUrl || '',
+      updatedAt: storageJson.updatedAt,
+    };
   }
 
   return null;
@@ -920,7 +955,7 @@ export const fetchSystemSettingsFromSupabase = async (): Promise<SystemSettings 
 export const syncSystemSettingsToSupabase = async (settings: SystemSettings): Promise<boolean> => {
   let savedAny = false;
 
-  // 1. Cuba simpan ke jadual 'system_settings'
+  // 1. Cuba simpan ke jadual 'system_settings' (dengan fallback jika lajur nama_pk_kokurikulum belum ditambah dalam SQL)
   try {
     const { error } = await supabase.from('system_settings').upsert({
       id: 'global',
@@ -928,11 +963,25 @@ export const syncSystemSettingsToSupabase = async (settings: SystemSettings): Pr
       nama_sekolah: settings.namaSekolah,
       sesi_label: settings.sesiLabel,
       slogan_sistem: settings.sloganSistem,
+      nama_pk_kokurikulum: settings.namaPkKokurikulum,
       logo_url: settings.logoUrl,
       updated_at: settings.updatedAt || new Date().toISOString(),
     });
     if (!error) {
       savedAny = true;
+    } else {
+      const { error: fallbackError } = await supabase.from('system_settings').upsert({
+        id: 'global',
+        nama_sistem: settings.namaSistem,
+        nama_sekolah: settings.namaSekolah,
+        sesi_label: settings.sesiLabel,
+        slogan_sistem: settings.sloganSistem,
+        logo_url: settings.logoUrl,
+        updated_at: settings.updatedAt || new Date().toISOString(),
+      });
+      if (!fallbackError) {
+        savedAny = true;
+      }
     }
   } catch {
     // Abaikan jika jadual belum dicipta

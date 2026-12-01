@@ -115,6 +115,7 @@ CREATE TABLE IF NOT EXISTS system_settings (
   nama_sekolah TEXT NOT NULL DEFAULT 'SMK Madai',
   sesi_label TEXT NOT NULL DEFAULT 'Sesi 2027',
   slogan_sistem TEXT,
+  nama_pk_kokurikulum TEXT DEFAULT 'ABDUL RAHMAN BIN BEDDU',
   logo_url TEXT,
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
